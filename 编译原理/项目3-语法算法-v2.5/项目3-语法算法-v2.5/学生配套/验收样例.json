@@ -1,0 +1,198 @@
+[
+  {
+    "id": "31-1",
+    "mode": "direct",
+    "nonterminal": "E",
+    "file": "文法/31-1.g",
+    "expected": "E → T E_r；E_r → + T E_r | ε"
+  },
+  {
+    "id": "31-2",
+    "mode": "direct",
+    "nonterminal": "E",
+    "file": "文法/31-2.g",
+    "expected": "两个递归分支均保留"
+  },
+  {
+    "id": "31-3",
+    "mode": "leftrec",
+    "nonterminal": null,
+    "file": "文法/31-3.g",
+    "expected": "B → b b B_r | a B_r；B_r → a b B_r | ε"
+  },
+  {
+    "id": "31-4",
+    "mode": "leftrec",
+    "nonterminal": null,
+    "file": "文法/31-4.g",
+    "expected": "排序 S,A,B；结果无左递归，名称可不同"
+  },
+  {
+    "id": "31-5",
+    "mode": "direct",
+    "nonterminal": "A",
+    "file": "文法/31-5.g",
+    "expected": "A → A_r；A_r → a A_r | ε"
+  },
+  {
+    "id": "31-6",
+    "mode": "leftrec",
+    "nonterminal": null,
+    "file": "文法/31-6.g",
+    "expected": "保留 E/T/F 的优先级层次"
+  },
+  {
+    "id": "31-7",
+    "mode": "direct",
+    "nonterminal": "A",
+    "file": "文法/31-7.g",
+    "expected": "A 无候选式；L(A)=∅，不能添加 ε"
+  },
+  {
+    "id": "32-1",
+    "mode": "factor",
+    "nonterminal": null,
+    "file": "文法/32-1.g",
+    "expected": "提取后仍有 else 上的 FIRST/FOLLOW 冲突"
+  },
+  {
+    "id": "32-2",
+    "mode": "factor",
+    "nonterminal": null,
+    "file": "文法/32-2.g",
+    "expected": "S → a S_r；S_r → b | c | d"
+  },
+  {
+    "id": "32-3",
+    "mode": "factor",
+    "nonterminal": null,
+    "file": "文法/32-3.g",
+    "expected": "需迭代处理新非终结符"
+  },
+  {
+    "id": "32-4",
+    "mode": "factor",
+    "nonterminal": null,
+    "file": "文法/32-4.g",
+    "expected": "余下空串用 ε 表示"
+  },
+  {
+    "id": "32-5",
+    "mode": "factor",
+    "nonterminal": null,
+    "file": "文法/32-5.g",
+    "expected": "两层前缀均须提取"
+  },
+  {
+    "id": "32-6",
+    "mode": "factor",
+    "nonterminal": null,
+    "file": "文法/32-6.g",
+    "expected": "仅重写具有同一非空前缀的分组"
+  },
+  {
+    "id": "32-7",
+    "mode": "factor",
+    "nonterminal": null,
+    "file": "文法/32-7.g",
+    "expected": "原样保留，无新非终结符"
+  },
+  {
+    "id": "33-1",
+    "mode": "sets",
+    "nonterminal": null,
+    "file": "文法/33-1.g",
+    "expected": "FIRST(E)={id,(}；FOLLOW(E)={+,),$}"
+  },
+  {
+    "id": "33-2",
+    "mode": "sets",
+    "nonterminal": null,
+    "file": "文法/33-2.g",
+    "expected": "FIRST(S)={a,b,ε}；FOLLOW(A)={b,$}；FOLLOW(B)={$}"
+  },
+  {
+    "id": "33-3",
+    "mode": "sets",
+    "nonterminal": null,
+    "file": "文法/33-3.g",
+    "expected": "FIRST(S)={a,b}；FOLLOW(A)={a,b}，不含 $"
+  },
+  {
+    "id": "33-4",
+    "mode": "sets",
+    "nonterminal": null,
+    "file": "文法/33-4.g",
+    "expected": "FIRST(S)={a,ε}；FOLLOW(S)={$}"
+  },
+  {
+    "id": "33-5",
+    "mode": "sets",
+    "nonterminal": null,
+    "file": "文法/33-5.g",
+    "expected": "FIRST(R)={+,ε}；FOLLOW(Q)={+,),$}"
+  },
+  {
+    "id": "33-6",
+    "mode": "sets",
+    "nonterminal": null,
+    "file": "文法/33-6.g",
+    "expected": "FOLLOW(C)={a,b}"
+  },
+  {
+    "id": "33-7",
+    "mode": "sets",
+    "nonterminal": null,
+    "file": "文法/33-7.g",
+    "expected": "两条产生式，直接左递归；FOLLOW(S)={a,$}"
+  },
+  {
+    "id": "34-1",
+    "mode": "ll1",
+    "nonterminal": null,
+    "file": "文法/34-1.g",
+    "expected": "LL(1)；接受 id + id * id，拒绝 id id"
+  },
+  {
+    "id": "34-2",
+    "mode": "ll1",
+    "nonterminal": null,
+    "file": "文法/34-2.g",
+    "expected": "LL(1)；接受空串、a、b、a b，拒绝 a a"
+  },
+  {
+    "id": "34-3",
+    "mode": "ll1",
+    "nonterminal": null,
+    "file": "文法/34-3.g",
+    "expected": "非 LL(1)；S,a 发生冲突"
+  },
+  {
+    "id": "34-4",
+    "mode": "ll1",
+    "nonterminal": null,
+    "file": "文法/34-4.g",
+    "expected": "LL(1)；接受空串及 a，拒绝 a a"
+  },
+  {
+    "id": "34-5",
+    "mode": "ll1",
+    "nonterminal": null,
+    "file": "文法/34-5.g",
+    "expected": "LL(1)；平衡 a/b 结构，接受 a a b b"
+  },
+  {
+    "id": "34-6",
+    "mode": "ll1",
+    "nonterminal": null,
+    "file": "文法/34-6.g",
+    "expected": "非 LL(1)；M[X,else] 冲突，已提因子仍非 LL(1)"
+  },
+  {
+    "id": "34-7",
+    "mode": "ll1",
+    "nonterminal": null,
+    "file": "文法/34-7.g",
+    "expected": "LL(1)；接受 id - id + id，拒绝 id +"
+  }
+]

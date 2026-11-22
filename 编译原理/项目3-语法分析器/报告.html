@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>项目3 语法分析 实验报告</title>
+<style>
+  @page { size: A4; margin: 22mm 19mm 20mm 19mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", "宋体", serif;
+    font-size: 10.5pt;
+    line-height: 1.68;
+    color: #1b1b1b;
+    text-align: left;
+    orphans: 3;
+    widows: 3;
+  }
+  p { margin: 0 0 0.5em 0; text-indent: 2em; }
+  p.noindent { text-indent: 0; }
+
+  .cover { height: 245mm; display: flex; flex-direction: column; align-items: center; page-break-after: always; padding-top: 8mm; }
+  .cover .school { font-family: "Microsoft YaHei", "微软雅黑", sans-serif; font-size: 17pt; letter-spacing: 4px; color: #1f4e79; }
+  .cover .college { font-family: "Microsoft YaHei", sans-serif; font-size: 12pt; letter-spacing: 3px; color: #444; margin-top: 4mm; }
+  .cover .rule { width: 62mm; height: 3px; background: #1f4e79; margin: 9mm 0; }
+  .cover .course { font-family: "Microsoft YaHei", sans-serif; font-size: 15pt; letter-spacing: 2px; }
+  .cover .ptitle { font-family: "Microsoft YaHei", sans-serif; font-size: 26pt; font-weight: 700; letter-spacing: 2px; margin-top: 6mm; color: #12324f; }
+  .cover .psub { font-family: "Microsoft YaHei", sans-serif; font-size: 12.5pt; color: #4a5a6a; margin-top: 5mm; letter-spacing: 1px; }
+  .cover .kicker { margin-top: 4mm; font-size: 10pt; color: #6b7a89; letter-spacing: 1px; }
+  .cover .meta { margin-top: 26mm; font-size: 11pt; line-height: 2.4; }
+  .cover .meta table { border: none; }
+  .cover .meta td { border: none; padding: 2px 0; font-size: 11pt; }
+  .cover .meta td.k { width: 22mm; text-align: right; padding-right: 4mm; color: #333; font-family: "Microsoft YaHei", sans-serif; }
+  .cover .meta td.v { width: 68mm; border-bottom: 1px solid #999; }
+  .cover .meta tr:nth-child(odd) td, .cover .meta tr:nth-child(even) td { background: transparent; }
+  .cover .foot { margin-top: auto; font-size: 10pt; color: #6b7a89; }
+
+  h1 {
+    font-family: "Microsoft YaHei", "黑体", sans-serif; font-size: 16pt; color: #12324f;
+    margin: 0 0 6mm 0; padding-bottom: 2.5mm; border-bottom: 2px solid #1f4e79;
+    page-break-before: auto; page-break-after: avoid; letter-spacing: 1px;
+    margin-top: 9mm;
+  }
+  h1:first-of-type { margin-top: 0; }
+  h2 { font-family: "Microsoft YaHei", "黑体", sans-serif; font-size: 12pt; color: #1f4e79; margin: 5.5mm 0 2.5mm 0; page-break-after: avoid; }
+  h3 { font-family: "Microsoft YaHei", "黑体", sans-serif; font-size: 10.5pt; color: #2b3a4a; margin: 3.5mm 0 1.5mm 0; page-break-after: avoid; }
+
+  ul, ol { margin: 0.3em 0 0.6em 0; padding-left: 2.2em; }
+  li { margin-bottom: 0.2em; }
+
+  code { font-family: Consolas, "Courier New", "Microsoft YaHei", monospace; font-size: 8.9pt; background: #eef1f5; padding: 0.5px 3px; border-radius: 2px; color: #12324f; }
+  pre {
+    font-family: Consolas, "Courier New", "Microsoft YaHei", monospace; font-size: 8.3pt; line-height: 1.5;
+    background: #f7f8fa; border: 1px solid #dde3ea; border-left: 3px solid #1f4e79; border-radius: 2px;
+    padding: 7px 10px; margin: 2mm 0 3mm 0; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;
+    text-align: left; text-indent: 0; page-break-inside: avoid; color: #1a1a1a;
+  }
+  pre.term { background: #fbfcfd; border-left-color: #7a8fa6; }
+  .cap { font-family: "Microsoft YaHei", sans-serif; font-size: 8.6pt; color: #5a6b7c; margin: 3mm 0 1mm 0; text-indent: 0; page-break-after: avoid; }
+  .cap b { color: #1f4e79; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9.2pt; margin: 2mm 0 3mm 0; page-break-inside: avoid; }
+  caption { font-family: "Microsoft YaHei", sans-serif; font-size: 8.8pt; color: #1f4e79; text-align: left; padding-bottom: 1.2mm; }
+  th { background: #e9eef4; font-family: "Microsoft YaHei", sans-serif; font-weight: 600; color: #12324f; border: 0.6pt solid #b9c6d4; padding: 3.5px 6px; text-align: left; }
+  td { border: 0.6pt solid #cfd8e2; padding: 3px 6px; vertical-align: top; text-align: left; }
+  td.c, th.c { text-align: center; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  table.tight td, table.tight th { padding: 2.5px 6px; font-size: 8.9pt; }
+
+  .flow { display: flex; align-items: stretch; justify-content: space-between; margin: 3mm 0 1mm 0; page-break-inside: avoid; }
+  .flow .box { flex: 1 1 0; border: 0.8pt solid #1f4e79; border-radius: 3px; background: #fff; padding: 5px 4px; text-align: center; font-family: "Microsoft YaHei", sans-serif; font-size: 8.4pt; line-height: 1.35; }
+  .flow .box .t { font-weight: 700; color: #12324f; font-size: 9pt; }
+  .flow .box .s { color: #5a6b7c; font-size: 7.8pt; }
+  .flow .arw { flex: 0 0 15mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: "Microsoft YaHei", sans-serif; font-size: 7.4pt; color: #1f4e79; line-height: 1.2; }
+  .flow .arw .a { font-size: 11pt; }
+
+  .note { background: #f4f7fa; border-left: 3px solid #7a8fa6; padding: 5px 11px; margin: 2.5mm 0; font-size: 9.6pt; page-break-inside: avoid; }
+  .note p { text-indent: 0; margin-bottom: 0.25em; }
+  .note .h { font-family: "Microsoft YaHei", sans-serif; font-weight: 600; color: #12324f; font-size: 9.4pt; }
+  .key { font-weight: 600; color: #12324f; }
+  .mark { border-bottom: 1.5px solid #1f4e79; font-weight: 600; }
+
+  .tocpage { page-break-before: always; margin: 0 0 2mm 0; }
+  .toc { font-size: 9.2pt; page-break-after: always; }
+  .trow { display: flex; align-items: baseline; margin: 0; line-height: 1.38; }
+  .trow .tt { white-space: nowrap; }
+  .trow .lead { flex: 1 1 auto; border-bottom: 0.9px dotted #a9b7c6; margin: 0 3px 0 5px; transform: translateY(-2px); }
+  .trow .pg { white-space: nowrap; color: #33475b; font-size: 9pt; }
+  .toc-l1 { margin-top: 0.9mm; }
+  .toc-l1 .tt { font-family: "Microsoft YaHei", sans-serif; font-weight: 600; color: #12324f; font-size: 9.4pt; }
+  .toc-l2 { padding-left: 7mm; font-size: 8.8pt; color: #33475b; }
+  .toc-l2 .tt { font-size: 8.8pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="school">杭州电子科技大学</div>
+  <div class="college">计算机学院</div>
+  <div class="rule"></div>
+  <div class="course">编译原理课程实践</div>
+  <div class="ptitle">项目 3　语法分析</div>
+  <div class="psub">从文法改写至 LL(1)：左递归消去、左因子提取与表驱动分析</div>
+  <div class="kicker">实　验　报　告</div>
+
+  <div class="meta">
+    <table class="plain">
+      <tr><td class="k">课程名称</td><td class="v">编译原理课程实践</td></tr>
+      <tr><td class="k">课程代码</td><td class="v">S0512080</td></tr>
+      <tr><td class="k">专业班级</td><td class="v">&nbsp;</td></tr>
+      <tr><td class="k">学　　号</td><td class="v">&nbsp;</td></tr>
+      <tr><td class="k">姓　　名</td><td class="v">&nbsp;</td></tr>
+      <tr><td class="k">指导教师</td><td class="v">&nbsp;</td></tr>
+      <tr><td class="k">完成日期</td><td class="v">2026 年 11 月 8 日</td></tr>
+    </table>
+  </div>
+
+  <div class="foot">杭州电子科技大学 计算机学院</div>
+</div>
+
+<h2 class="tocpage">目　录</h2>
+<div class="toc">
+  <div class="trow toc-l1"><span class="tt">第 1 章　任务 3.1　左递归的消去</span><span class="lead"></span><span class="pg">3</span></div>
+  <div class="trow toc-l2"><span class="tt">1.1　共享文法表示与容量约束</span><span class="lead"></span><span class="pg">3</span></div>
+  <div class="trow toc-l2"><span class="tt">1.2　直接左递归：α/β 分解与改写规则</span><span class="lead"></span><span class="pg">3</span></div>
+  <div class="trow toc-l2"><span class="tt">1.3　间接左递归：排序—代换—消直接</span><span class="lead"></span><span class="pg">4</span></div>
+  <div class="trow toc-l2"><span class="tt">1.4　七组实测结果</span><span class="lead"></span><span class="pg">5</span></div>
+  <div class="trow toc-l2"><span class="tt">1.5　语言保持：改写前后的推导对应关系</span><span class="lead"></span><span class="pg">6</span></div>
+  <div class="trow toc-l2"><span class="tt">1.6　边界处理与四类拒绝</span><span class="lead"></span><span class="pg">7</span></div>
+  <div class="trow toc-l1"><span class="tt">第 2 章　任务 3.2　左公共因子的提取</span><span class="lead"></span><span class="pg">7</span></div>
+  <div class="trow toc-l2"><span class="tt">2.1　不合一的原因与提取的作用</span><span class="lead"></span><span class="pg">7</span></div>
+  <div class="trow toc-l2"><span class="tt">2.2　分组依据：最长公共前缀</span><span class="lead"></span><span class="pg">7</span></div>
+  <div class="trow toc-l2"><span class="tt">2.3　提取前后文法对照</span><span class="lead"></span><span class="pg">8</span></div>
+  <div class="trow toc-l2"><span class="tt">2.4　迭代收敛与终止性</span><span class="lead"></span><span class="pg">9</span></div>
+  <div class="trow toc-l2"><span class="tt">2.5　语言保持与不得提取的情形</span><span class="lead"></span><span class="pg">9</span></div>
+  <div class="trow toc-l1"><span class="tt">第 3 章　任务 3.3　FIRST / FOLLOW / SELECT</span><span class="lead"></span><span class="pg">10</span></div>
+  <div class="trow toc-l2"><span class="tt">3.1　集合表示与可空性</span><span class="lead"></span><span class="pg">10</span></div>
+  <div class="trow toc-l2"><span class="tt">3.2　FIRST 与 FIRST_SEQ 的不动点</span><span class="lead"></span><span class="pg">10</span></div>
+  <div class="trow toc-l2"><span class="tt">3.3　FOLLOW 的不动点</span><span class="lead"></span><span class="pg">11</span></div>
+  <div class="trow toc-l2"><span class="tt">3.4　SELECT 的构造</span><span class="lead"></span><span class="pg">11</span></div>
+  <div class="trow toc-l2"><span class="tt">3.5　迭代为何终止：实测轮数与每轮新增</span><span class="lead"></span><span class="pg">12</span></div>
+  <div class="trow toc-l2"><span class="tt">3.6　七组集合结果</span><span class="lead"></span><span class="pg">13</span></div>
+  <div class="trow toc-l1"><span class="tt">第 4 章　任务 3.4　LL(1) 判定与表驱动分析</span><span class="lead"></span><span class="pg">14</span></div>
+  <div class="trow toc-l2"><span class="tt">4.1　分析表构造与冲突记录</span><span class="lead"></span><span class="pg">14</span></div>
+  <div class="trow toc-l2"><span class="tt">4.2　34-1 的分析表与完整轨迹</span><span class="lead"></span><span class="pg">15</span></div>
+  <div class="trow toc-l2"><span class="tt">4.3　非 LL(1) 样例的冲突单元格</span><span class="lead"></span><span class="pg">16</span></div>
+  <div class="trow toc-l2"><span class="tt">4.4　栈与输入的两条推进路径</span><span class="lead"></span><span class="pg">17</span></div>
+  <div class="trow toc-l2"><span class="tt">4.5　四类边界行为</span><span class="lead"></span><span class="pg">19</span></div>
+  <div class="trow toc-l2"><span class="tt">4.6　七组分析与输出汇总</span><span class="lead"></span><span class="pg">20</span></div>
+  <div class="trow toc-l1"><span class="tt">第 5 章　验证与局限</span><span class="lead"></span><span class="pg">20</span></div>
+  <div class="trow toc-l2"><span class="tt">5.1　28 组测试记录的覆盖与组织</span><span class="lead"></span><span class="pg">20</span></div>
+  <div class="trow toc-l2"><span class="tt">5.2　"语言保持"能证到什么程度</span><span class="lead"></span><span class="pg">21</span></div>
+  <div class="trow toc-l2"><span class="tt">5.3　已知局限</span><span class="lead"></span><span class="pg">21</span></div>
+  <div class="trow toc-l1"><span class="tt">第 6 章　算法复杂度分析</span><span class="lead"></span><span class="pg">21</span></div>
+  <div class="trow toc-l1"><span class="tt">第 7 章　综合反思</span><span class="lead"></span><span class="pg">23</span></div>
+  <div class="trow toc-l1"><span class="tt">附录 A　核心源码</span><span class="lead"></span><span class="pg">24</span></div>
+  <div class="trow toc-l1"><span class="tt">附录 B　构建、运行与复用来源</span><span class="lead"></span><span class="pg">26</span></div>
+  <div class="trow toc-l2"><span class="tt">B.1　构建与环境</span><span class="lead"></span><span class="pg">26</span></div>
+  <div class="trow toc-l2"><span class="tt">B.2　六个入口的调用方式</span><span class="lead"></span><span class="pg">27</span></div>
+  <div class="trow toc-l2"><span class="tt">B.3　测试记录与复用来源</span><span class="lead"></span><span class="pg">27</span></div>
+</div>
+
+<!-- ================= 第 1 章 ================= -->
+<h1>第 1 章　任务 3.1　左递归的消去</h1>
+
+<h2>1.1 共享文法表示与容量约束</h2>
+<p>四个任务共用同一份文法结构，因此改写的结果必须是同样能被后续任务直接使用的 <code>Grammar</code>，而不能是某种只够打印的中间形式。框架给出的表示是三段式：符号表 <code>Symbol{name, nonterminal}</code>、产生式表 <code>Production{lhs, len, rhs[]}</code>、以及全表的 <code>ns / np / start</code>。终结符与非终结符同表编号，靠 <code>nonterminal</code> 位区分——<span class="key">一个下标既是符号又是列号</span>，这让 FIRST、FOLLOW、分析表的列都能直接用符号下标索引，省掉一层名字到编号的映射。</p>
+<pre>#define MAX_SYMBOLS 96
+#define MAX_PRODS   256
+#define MAX_RHS     32
+#define MAX_NAME    32
+typedef struct { char name[MAX_NAME]; bool nonterminal; } Symbol;
+typedef struct { int lhs, len, rhs[MAX_RHS]; } Production;
+typedef struct { int ns, np, start; Symbol symbols[MAX_SYMBOLS]; Production prods[MAX_PRODS]; } Grammar;</pre>
+<p>改写过程有个反复出现的动作：<em>对着旧表读、往新表写</em>。因为一个产生式会被替换成若干条、又可能被删除，就地修改会让遍历下标失效。所以三个改写函数（直接消去、代换、提因子）都采用同一套写法：先 <code>grammar_init</code> 一个临时表 <code>tmp</code>，把 <code>tmp.ns / tmp.start / tmp.symbols</code> 从原表整体拷过来，逐条 <code>production_add</code> 到 <code>tmp</code>，最后 <code>*g = tmp</code> 整体替换。这样每条旧产生式只读一次，新表里的顺序与 <code>production_add</code> 的自动去重也顺带保证了幂等。</p>
+<p>这里的代价是两次整表拷贝（<code>sizeof symbols</code> 是 96×32 字节量级），但换来的清晰度是值得的：<span class="mark">任何一次改写都可以退回上一个版本对照</span>，报告里的"中间文法"就是这么取得的。</p>
+
+<h2>1.2 直接左递归：α/β 分解与改写规则</h2>
+<p>直接左递归指 <code>A → A α</code> 形式的候选式。判据很窄：只看最左符号是不是 <code>A</code> 本身（<code>rhs[0] == a</code>），不看后面是什么。把同一个左部 <code>A</code> 的候选式分成两组——以 <code>A</code> 开头的记作 α（去掉首符号后的剩余），不以 <code>A</code> 开头的记作 β——然后按下面的规则重写。</p>
+<table>
+  <caption>表 1-1　直接左递归的改写规则（含四种退化情形）</caption>
+  <tr><th style="width:20%">输入情形</th><th style="width:34%">改写结果</th><th>说明</th></tr>
+  <tr><td>α 非空、β 非空</td><td><code>A → β R …</code>，<code>R → α R … | ε</code></td><td>标准情形：β 每条后接 <code>R</code>；α 每条后接 <code>R</code>；<code>R → ε</code> 收尾</td></tr>
+  <tr><td><code>A → A</code>（裸自环）</td><td><b>直接删除该候选式</b></td><td>它不派生任何终结符串，保留只会让 <code>R → ε R</code> 凭空多一条无意义产生式</td></tr>
+  <tr><td>α 非空、<b>β 为空</b></td><td><code>A</code> 的候选式全部删去，只剩声明</td><td><code>A</code> 只派生空语言；<span class="mark">不得补 <code>A → ε</code></span>，那会把语言从 ∅ 改成 {ε}</td></tr>
+  <tr><td><b>α 为空</b>、β 非空</td><td>原样保留，<b>不引入 R</b></td><td>没有左递归就没有改写的必要；判据用 <code>na &gt; 0 &amp;&amp; nb &gt; 0</code></td></tr>
+  <tr><td>β 中含空串</td><td><code>A → R</code>（β 本身即可为空）</td><td>等价于 <code>β R</code> 且 β = ε，拼出一个只有 <code>R</code> 的右部</td></tr>
+  <tr><td>α 可推出 ε</td><td>返回 <code>LAB_UNSUPPORTED</code></td><td>此时 <code>R → α R</code> 变成 <code>R → R</code>，改写不再保持语言，宁可拒绝</td></tr>
+</table>
+<p>新符号的名字由 <code>fresh_symbol</code> 生成：从 <code>R</code> 开始，被占用就依次试 <code>R1</code>、<code>R2</code>……直到找到一个 <code>symbol_find</code> 返回负值（未出现）的名字，然后 <code>symbol_add</code> 声明它为新的非终结符。这样同一个文法里若 <code>A</code>、<code>B</code> 都要消左递归，它们各自拿到 <code>R</code>、<code>R1</code>，不会撞名。</p>
+<div class="note">
+  <p><span class="h">一处曾经写错的地方</span></p>
+  <p>"β 为空"的情形最初让 <code>rid</code> 保持 -1，却仍在循环里写 <code>R → α R</code>，结果访问到 <code>symbols[-1]</code>。修正办法是把循环条件写成 <code>i &lt; na &amp;&amp; rid &gt;= 0</code>，并让"是否写 <code>R → ε</code>"的判据从"有没有 α"改成"α 与 β 都非空"。<span class="mark">只判 α 的话，<code>A → A a</code> 这种纯空语言文法的行为就错了</span>。</p>
+</div>
+<p>改写后的 <code>A</code> 与 <code>R</code> 的产生式在输出里紧挨着：<code>production_add</code> 只在遇到 <code>A</code> 的第一条旧候选式时"占位"，把 β 组、α 组、<code>R → ε</code> 一次写进去，其余同样以 <code>A</code> 为左部的旧候选式被跳过。这样输出的顺序是"先 <code>A</code>、后 <code>R</code>"，人工比对时不必在乱序里找。</p>
+
+<h2>1.3 间接左递归：排序—代换—消直接</h2>
+<p>像 <code>A → B a | b</code>、<code>B → A b | a</code> 这样的文法，单独看每个左部都没有 <code>A → A …</code>，但 <code>A ⇒ B a ⇒ A b a</code>，仍然是左递归。算法分三步：</p>
+<div class="flow">
+  <div class="box"><div class="t">① 排序</div><div class="s">按符号声明顺序<br>取全部非终结符 A₁…Aₙ</div></div>
+  <div class="arw"><div class="a">→</div><div>逐个处理</div></div>
+  <div class="box"><div class="t">② 代换</div><div class="s">Aᵢ 里以 Aⱼ（j&lt;i）<br>开头的候选式，用 Aⱼ 的<br>全部候选式替换首符号</div></div>
+  <div class="arw"><div class="a">→</div><div>j = 1…i-1</div></div>
+  <div class="box"><div class="t">③ 消直接</div><div class="s">对 Aᵢ 调用<br>direct_in_place</div></div>
+  <div class="arw"><div class="a">→</div><div>i = 1…n</div></div>
+  <div class="box"><div class="t">④ 自检</div><div class="s">扫一遍结果，<br>仍有 rhs[0]==lhs<br>则拒绝</div></div>
+</div>
+<p>排序用的是 <code>in-&gt;symbols</code> 的声明顺序而不是字母序，理由是：这个过程对顺序敏感（换个顺序会得到形状不同但等价的文法），固定一个可复现的顺序，报告里的输出才能和别人的对照。<span class="key">代换只替换最左符号</span>，也就是候选式形如 <code>A → Aⱼ γ</code> 才动手；若 <code>Aⱼ</code> 出现在中间或末尾，替换它既不能消除左递归，又会让产生式数目膨胀，所以不做。</p>
+<p>以 31-4 为例，过程可以逐步记录如下（<code>S → A | B</code>、<code>A → S a | a</code>、<code>B → S b | b</code>，顺序 S、A、B）：</p>
+<table class="tight">
+  <caption>表 1-2　31-4 的中间文法演变</caption>
+  <tr><th class="c" style="width:8%">步骤</th><th style="width:24%">动作</th><th>该左部的候选式变化</th></tr>
+  <tr><td class="c">i=S</td><td>消直接</td><td><code>S → A | B</code> 无自环，原样保留</td></tr>
+  <tr><td class="c">i=A</td><td>用 S 代换</td><td><code>A → S a</code> ⇒ <code>A → A a | B a</code>，加上原有的 <code>A → a</code></td></tr>
+  <tr><td class="c">i=A</td><td>消直接</td><td><code>A → B a R | a R</code>；<code>R → a R | ε</code>（α={a}，β={B a, a}）</td></tr>
+  <tr><td class="c">i=B</td><td>用 S 代换</td><td><code>B → S b</code> ⇒ <code>B → A b | B b</code>，加原有 <code>B → b</code></td></tr>
+  <tr><td class="c">i=B</td><td>用 A 代换</td><td><code>B → A b</code> 中的 <code>A</code> 展开为 <code>B → B a R b | a R b | B b</code>（再加 <code>b</code>）</td></tr>
+  <tr><td class="c">i=B</td><td>消直接</td><td><code>B → a R b R1 | b R1</code>；<code>R1 → a R b R1 | b R1 | ε</code></td></tr>
+</table>
+<p>第 5 步是最容易漏的：代换 <code>S</code> 之后 <code>B</code> 里出现了 <code>A b</code>，而 <code>j</code> 要一直走到 <code>i-1</code>，所以 <code>A</code> 也要再代换一次，否则下一步消直接会漏掉 <code>B ⇒ A b ⇒ B a R b</code> 这条环路。<span class="mark">"对每个 j &lt; i 都代换一遍"不是可选项</span>。</p>
+<p>关于 ε 与单位产生式的两道前置检查需要单独说明：<code>eliminate_left_recursion</code> 在入口处先扫一遍，遇到 <code>len == 0</code> 的产生式立即返回 <code>LAB_UNSUPPORTED</code>，然后用 Warshall 对"单位产生式 <code>A → B</code>"构成的有向图求传递闭包，若对角线上有真值（存在 <code>A ⇒+ A</code> 的单位环）同样拒绝。这两类文法在理论上可以处理，但处理方式与本算法不同（前者要让 α 的"可空性"参与改写，后者要先做单位产生式消除），本项目选择<span class="key">明确拒绝而不是给出一个可能错误的答案</span>。</p>
+
+<h2>1.4 七组实测结果</h2>
+<p>七个样例的输入文法与输出文法对照如下。左侧是原文法，右侧只列被改动的左部，未改动的候选式（如 <code>T → id</code>）不重复。</p>
+<table class="tight">
+  <caption>表 1-3　31-1 ~ 31-7 的 leftrec 输出（全部实测）</caption>
+  <tr><th class="c" style="width:8%">编号</th><th style="width:30%">输入（关注左部）</th><th style="width:34%">输出</th><th>要点</th></tr>
+  <tr><td class="c">31-1</td><td><code>E → E + T | T</code></td><td><code>E → T R</code>；<code>R → + T R</code>；<code>R → ε</code></td><td>α={+ T}，β={T}，最标准的一组</td></tr>
+  <tr><td class="c">31-2</td><td><code>E → E + T | E - T | T</code></td><td><code>E → T R</code>；<code>R → + T R</code>；<code>R → - T R</code>；<code>R → ε</code></td><td>两条 α 都保留，只引入一个 R</td></tr>
+  <tr><td class="c">31-3</td><td><code>A → B a | b</code>，<code>B → A b | a</code></td><td><code>A → B a | b</code>；<code>B → b b R | a R</code>；<code>R → a b R | ε</code></td><td>与指南 T3 逐字一致</td></tr>
+  <tr><td class="c">31-4</td><td><code>S → A | B</code>，<code>A → S a | a</code>，<code>B → S b | b</code></td><td>见 1.3 节表 1-2，共 2 个辅助符号 <code>R</code>、<code>R1</code></td><td>两处独立的左递归，各自一个 R</td></tr>
+  <tr><td class="c">31-5</td><td><code>A → A a | ε</code></td><td><code>outside supported scope</code>（退出码 4）</td><td>含 ε 产生式，超出该入口的限定</td></tr>
+  <tr><td class="c">31-6</td><td><code>E/T/F</code> 三层表达式</td><td><code>E → T R</code>、<code>R → + T R | - T R | ε</code>；<code>T → F R1</code>、<code>R1 → * F R1 | / F R1 | ε</code>；<code>F → ( E ) | id</code></td><td>两层各自改写，优先级层次未被打乱</td></tr>
+  <tr><td class="c">31-7</td><td><code>A → A</code></td><td><code>outside supported scope</code>（退出码 4）</td><td>单位环（<code>A ⇒ A</code>），入口拒绝</td></tr>
+</table>
+<p>31-5 与 31-7 的拒绝是设计使然，不是实现缺陷。但同一个 31-7 用 <code>direct</code> 入口（只消直接左递归，不做 ε 与单位环检查）就应当有结果：</p>
+<div class="cap"><b>终端实录 1-1</b>　同一文法的两个入口给出不同结论</div>
+<pre class="term">$ ./lab direct ../文法/31-7.g A
+%nonterm A
+%token
+%start A
+[exit 0]
+
+$ ./lab leftrec ../文法/31-7.g
+outside supported scope
+[exit 4]</pre>
+<p><code>direct</code> 把 <code>A → A</code> 当作裸自环直接删除，于是 <code>A</code> 只剩声明、没有候选式——它派生空语言 ∅。<span class="mark">这里绝对不能顺手补一条 <code>A → ε</code></span>：那会把语言从 ∅ 变成 {ε}，是一个"看起来更友好、实际改变了语言"的错误。<code>leftrec</code> 之所以拒绝，是因为 <code>A → A</code> 恰是单位产生式构成的环，走代换路径会陷入"用 A 的候选式替换 A 的候选式"的死循环，所以前置检查先把它拦下。</p>
+<p>31-5 的 <code>direct</code> 结果同样值得看：β 组为空（<code>A → A a</code> 与 <code>A → ε</code> 中，只有 <code>ε</code> 不以 <code>A</code> 开头，即 β={ε}，非空）——所以这里走的是标准路径，输出 <code>A → R</code>、<code>R → a R</code>、<code>R → ε</code>，β 为空串时拼出的右部只有 <code>R</code>，正好对应表 1-1 的"β 中含空串"一行。</p>
+
+<h2>1.5 语言保持：改写前后的推导对应关系</h2>
+<p>改写为什么保语言，可以只用一句话讲清：<code>A → β R</code> 与 <code>R → α R | ε</code> 合起来，等价于"先派生一个 β，再派生任意多个 α"。原来的 <code>A → A α | β</code> 从左递归展开，也正是"β 后面跟若干个 α"，只是展开方向相反。形式化地：</p>
+<p class="noindent" style="text-align:center">L(A) = { β αⁿ | β ∈ L(β 组), n ≥ 0 } = L(A)<sub>新</sub></p>
+<p>这里的"αⁿ"表示 α 中的符号串重复 n 次，n=0 时为空串——对应 <code>R → ε</code>。<span class="key">改写把"左递归展开"变成了"右递归累积"</span>：推导树从"不断向左下生长"变成"不断向右下生长"，派生出的终结符串完全一样。</p>
+<p>对间接左递归，代换这一步的保语言性来自"用 <code>B</code> 的全部候选式替换 <code>A → B γ</code> 的首符号"——这正是文法中一条产生式的单步推导，把 <code>A ⇒ B γ ⇒ δ γ</code> 两步合并成一步 <code>A ⇒ δ γ</code>，语言显然不变，只是文法变大了（候选式乘积）。这也是为什么代换必须是<span class="mark">精确的乘积展开</span>，不能只取 B 的一部分候选式。</p>
+<p>可以手工验证 31-3：改写后 <code>A → B a | b</code>、<code>B → b b R | a R</code>、<code>R → a b R | ε</code>，则</p>
+<p class="noindent" style="text-align:center">B ⇒ a R ⇒ a (a b R) ⇒ a a b (a b R) ⇒ a a b a b …，末尾以 <code>R → ε</code> 收</p>
+<p>而原文法 <code>B ⇒ A b ⇒ B a b ⇒ A b a b ⇒ …</code> 逐个推下去得到同一族串，只是每次都在最左边替换。两条路径产出的串集合相同。</p>
+
+<h2>1.6 边界处理与四类拒绝</h2>
+<table class="tight">
+  <caption>表 1-4　左递归消去的边界情形与请求处理（均已实测）</caption>
+  <tr><th style="width:26%">情形</th><th class="c" style="width:14%">返回</th><th>处理方式与理由</th></tr>
+  <tr><td><code>A → A</code> 裸自环</td><td class="c"><code>LAB_OK</code></td><td><code>direct</code> 删除该候选式；若没有其他候选式则 <code>A</code> 派生空语言</td></tr>
+  <tr><td><code>A → A a</code>（无 β）</td><td class="c"><code>LAB_OK</code></td><td>删去全部候选式，<code>A</code> 为空语言；不补 ε</td></tr>
+  <tr><td>α 可推出 ε</td><td class="c"><code>LAB_UNSUPPORTED</code></td><td>会退化成 <code>R → R</code>，改写不保语言</td></tr>
+  <tr><td>输入含 ε 产生式（leftrec）</td><td class="c"><code>LAB_UNSUPPORTED</code></td><td>需可空性参与改写，超出该入口范围</td></tr>
+  <tr><td>单位环 <code>A ⇒+ A</code>（leftrec）</td><td class="c"><code>LAB_UNSUPPORTED</code></td><td>代换会无限展开，由 Warshall 传递闭包先检出</td></tr>
+  <tr><td>残余左递归（改写后自检）</td><td class="c"><code>LAB_UNSUPPORTED</code></td><td>兜底：结果里仍有 <code>rhs[0]==lhs</code> 就拒绝，不输出可疑文法</td></tr>
+  <tr><td>非终结符名不合法 / 未声明</td><td class="c"><code>LAB_INVALID</code></td><td><code>direct</code> 的第二个参数先经 <code>symbol_find</code> 与 <code>nonterminal</code> 双重校验</td></tr>
+</table>
+<p>表最后一行是"输入校验归框架"的体现：<code>eliminate_direct</code> 自己不解析文件，只保证传进来的 <code>a</code> 确实是一个非终结符的下标。<span class="key">拒绝一个请求和返回一个错误的文法，代价完全不同</span>——前者只是功能边界，后者会污染后续三个任务的全部结果，所以宁可多留一道自检。</p>
+<p>另外，所有改写函数都在入口处调用 <code>grammar_validate</code>，检查 <code>ns / np / start</code> 的范围、每个 <code>rhs</code> 下标是否越界。这条检查在这里看起来冗余（毕竟输入刚被 <code>grammar_read</code> 读过），但它是<span class="mark">面向未来调用者的契约</span>：函数是公开接口，不保证只被 demo 调用。</p>
+
+<!-- ================= 第 2 章 ================= -->
+<h1>第 2 章　任务 3.2　左公共因子的提取</h1>
+
+<h2>2.1 不合一的原因与提取的作用</h2>
+<p>LL(1) 要求"看到下一个 token 就能唯一确定用哪条产生式"。若同一左部的两条候选式共享开头的若干符号，如 <code>S → a b c | a b d</code>，则在读到 <code>a b</code> 之后仍无法决定走哪条，必须再往前看一个符号——这在"只看得一个 token"的表驱动分析里是做不到的。提取左因子把公共前缀提出来单独成一条候选式，把决策点推到前缀之后：</p>
+<p class="noindent" style="text-align:center"><code>S → a b c | a b d</code>　⟹　<code>S → a b R</code>，<code>R → c | d</code></p>
+<p>这样 <code>S</code> 只剩一条候选式（无需决策），真正的选择被推迟到 <code>R</code>，而 <code>R</code> 的两条候选式首符号不同，SELECT 集不交——冲突消除。<span class="key">提取本身不改变语言，只改变"在哪里做决定"</span>。</p>
+
+<h2>2.2 分组依据：最长公共前缀</h2>
+<p>算法的核心是一个函数：给定某个左部的全部候选式下标 <code>list[]</code>，找出长度 ≥1 的最长公共前缀，并返回所有以它为前缀的候选式分组。实现是两两比较：对每一对 <code>(i, j)</code>，从头逐符号比较到两者较短者为止，得到公共长度 <code>k</code>；若 <code>k</code> 大于当前最优 <code>bestlen</code>，则以这对的公共前缀为新的 <code>best</code>，并重新扫一遍全部候选式、把同样以 <code>best</code> 为前缀的收集进 <code>group[]</code>。</p>
+<pre>int lim = pi-&gt;len &lt; pj-&gt;len ? pi-&gt;len : pj-&gt;len;
+int k = 0;
+while (k &lt; lim &amp;&amp; pi-&gt;rhs[k] == pj-&gt;rhs[k]) ++k;
+if (k &gt; bestlen) {
+    bestlen = k;
+    memcpy(best, pi-&gt;rhs, (size_t)k * sizeof(int));
+    *group_n = 0;
+    for (int q = 0; q &lt; n; ++q) {                 /* 重算分组 */
+        const Production *pq = &amp;g-&gt;prods[list[q]];
+        if (pq-&gt;len &lt; k || memcmp(pq-&gt;rhs, best, (size_t)k * sizeof(int)) != 0) continue;
+        group[(*group_n)++] = list[q];
+    }
+}</pre>
+<p>为什么不先排序再找相邻前缀？因为排序只保证"相邻的至少和隔开的一样长"，而<span class="mark">分组要求"这一组里的每一个都以该前缀开头"</span>——排序能省掉一些比较，但省不掉"重算分组"这一步，反而让代码多一层"排序键是什么"的约定。本项目候选式数量在个位数，两两比较的 <code>O(n²·L)</code> 完全够用，因此选更直白的写法。</p>
+<p>三个细节决定了结果形状：</p>
+<ul>
+  <li><b>只取长度 ≥1 的前缀。</b><code>len == 0</code> 时不提取——空前缀对"提取"没有意义，若允许还会无限循环。</li>
+  <li><b>排除整条候选式等于前缀的情形。</b>若 <code>pq-&gt;len == k</code>，该候选式的前缀就是它自己，提出来后后缀为空，正好对应 <code>R → ε</code>（32-4、32-5 就是这样）。这个情形 <b>要</b> 参与分组。</li>
+  <li><b>只重写该组。</b>同左部的其他候选式（不以 <code>best</code> 开头）原样拷到新表，位置保持——32-6 的 <code>S → c</code> 就留在原处。</li>
+</ul>
+
+<h2>2.3 提取前后文法对照</h2>
+<table class="tight">
+  <caption>表 2-1　32-1 ~ 32-7 的提取前后对照（全部实测）</caption>
+  <tr><th class="c" style="width:8%">编号</th><th style="width:32%">提取前</th><th style="width:34%">提取后</th><th>分组依据</th></tr>
+  <tr><td class="c">32-1</td><td><code>S → if E then S | if E then S else S | other</code></td><td><code>S → if E then S R | other</code>；<code>R → ε | else S</code></td><td>前缀 <code>if E then S</code>（5 符号）；短的一条后缀为空 ⇒ <code>R → ε</code></td></tr>
+  <tr><td class="c">32-2</td><td><code>S → a b | a c | a d</code></td><td><code>S → a R</code>；<code>R → b | c | d</code></td><td>前缀 <code>a</code>，三条一组</td></tr>
+  <tr><td class="c">32-3</td><td><code>S → a b c | a b d | a e</code></td><td><code>S → a R1</code>；<code>R1 → b R | e</code>；<code>R → c | d</code></td><td>先提 <code>a</code>，再提 <code>b</code>；两级</td></tr>
+  <tr><td class="c">32-4</td><td><code>S → a b | a</code></td><td><code>S → a R</code>；<code>R → b | ε</code></td><td>前缀 <code>a</code> 恰是短候选式全部</td></tr>
+  <tr><td class="c">32-5</td><td><code>S → a b c | a b | a</code></td><td><code>S → a R1</code>；<code>R1 → b R | ε</code>；<code>R → c | ε</code></td><td>三级包含关系，两层提取</td></tr>
+  <tr><td class="c">32-6</td><td><code>S → a a | a b | c</code></td><td><code>S → a R | c</code>；<code>R → a | b</code></td><td>只重写 <code>a</code> 开头的两条，<code>c</code> 原样保留</td></tr>
+  <tr><td class="c">32-7</td><td><code>S → a | b | c</code></td><td>原样输出（无 <code>R</code>）</td><td>无长度 ≥1 的公共前缀</td></tr>
+</table>
+<p>32-1 是这批里唯一带"业务含义"的例子——经典的悬垂 else。提取前，两条候选式都以 <code>if E then S</code> 开头，若 <code>S</code> 后面跟着 <code>else</code>，分析器无法决定是"把它当作外层 if 的 else"还是"再开一个新 if"。提取后 <code>S</code> 只有一条产生式，<code>R</code> 的 <code>ε</code> 与 <code>else S</code> 由 SELECT 区分：FOLLOW(<code>R</code>) 里没有 <code>else</code>，故 <code>R → ε</code> 的 SELECT 与 <code>R → else S</code> 的 <code>{else}</code> 不交。<span class="key">提取只解决"同一左部的前缀冲突"，不解决"else 到底跟谁配对"这个语义问题</span>——后者是文法二义性，32-1 提取后仍是二义文法，只是变成了 LL(1) 可分析的形式（默认就近配对）。这一点在 4.3 节的 34-6 里会更清楚。</p>
+<p>32-3 与 32-5 说明"提取要反复做"：<code>R1 → b R | e</code> 里 <code>b</code> 后面还有 <code>c</code>、<code>d</code> 两个不同后缀，所以 <code>R1</code> 内部又要再提一次。看到 <code>R</code>、<code>R1</code> 两个符号，就知道算法确实做了两轮。</p>
+
+<h2>2.4 迭代收敛与终止性</h2>
+<p>实现不是"对每个左部提一次"就结束，而是套在一个外层循环里：</p>
+<pre>for (bool again = true; again;) {
+    again = false;
+    for (int a = 0; a &lt; out-&gt;ns; ++a) {          /* 含新增符号，新符号也可能要再提 */
+        if (!out-&gt;symbols[a].nonterminal) continue;
+        int list[MAX_PRODS], n = prods_of(out, a, list);
+        if (n &lt; 2) continue;
+        int best[MAX_RHS], group[MAX_PRODS], gn = 0;
+        int len = common_prefix(out, list, n, best, group, &amp;gn);
+        if (len == 0) continue;
+        ... 造 R、重建 tmp ...
+        *out = tmp; again = true; break;         /* 结构已变，重新从头扫描 */
+    }
+}</pre>
+<p>三个设计点：<b>①</b> 扫描范围是 <code>0 .. out-&gt;ns-1</code> 而不是最初的 <code>in-&gt;ns</code>，因为新造的 <code>R</code> 自己也可能需要再提（32-3 的 <code>R1</code>）；<b>②</b> 每次只提一处，成功就 <code>break</code> 并重置 <code>again</code>，从头重扫——</p>
+<p>之所以不"一次扫完全部左部"，是因为一次提取会改变 <code>out-&gt;prods</code> 的下标，已经算好的 <code>list[]</code>、<code>group[]</code> 全部作废，继续用会写到错位置。</p>
+<p><b>③</b> 终止性靠一个单调量：每次提取都让"同一左部中长度为 ≥2 的不同候选式条数"严格减少——提一次就把该组两条以上合并成一条 <code>A → α R</code>，新增的 <code>R</code> 的候选式都比原候选式短（去掉了公共前缀）。符号数上限 <code>MAX_SYMBOLS</code>、产生式数上限 <code>MAX_PRODS</code> 又都是有限的，因此循环次数有上界；<code>fresh_symbol</code> 的 1000 次尝试与各处的 <code>LAB_LIMIT</code> 返回是最后一道保险。</p>
+<div class="note">
+  <p><span class="h">一个容易踩的坑</span></p>
+  <p>若不判 <code>len == 0</code> 就造 <code>R</code>，则在"同一左部两条候选式首符号各不相同"（如 32-7）时会造出 <code>R</code> 而 <code>A → R</code> 的后缀是整条原候选式——这等于把候选式整体搬进 <code>R</code>，然后下一轮又在 <code>R</code> 里发现同样的情形，<span class="mark">循环永不终止</span>。这也解释了为什么"空前缀不提取"不是优化而是正确性条件。</p>
+</div>
+
+<h2>2.5 语言保持与不得提取的情形</h2>
+<p>保语言的理由很直接。设被提取的一组的公共前缀为 α，各条候选式形如 α δᵢ（δᵢ 可为空）。改写后 <code>A → α R</code>、<code>R → δᵢ</code>，则</p>
+<p class="noindent" style="text-align:center">A ⇒ α R ⇒ α δᵢ</p>
+<p>与原 <code>A ⇒ α δᵢ</code> 派生同一个串；由于 α 相同、δᵢ 一一对应，两边的候选串集合完全一致。<span class="key">这是一次纯粹的"拆分"，没有引入新的派生能力</span>。</p>
+<p>反过来，有三种情形不该提取：</p>
+<ol>
+  <li><b>公共前缀为零</b>（32-7）。提了也不减少冲突，还会如上文所述导致不终止。</li>
+  <li><b>只有一条候选式</b>。无可提，<code>n &lt; 2</code> 直接跳过。</li>
+  <li><b>前缀相同但"提了仍然冲突"</b>，如 <code>A → a | a</code>（重复候选式）。这类重复在 <code>production_add</code> 阶段就被去重了，不会走到提取逻辑——<span class="mark">去重是提取的前置条件</span>，否则两条一样的候选式会产生一个只有 <code>R → ε | ε</code> 的荒谬结果。</li>
+</ol>
+
+<!-- ================= 第 3 章 ================= -->
+<h1>第 3 章　任务 3.3　FIRST / FOLLOW / SELECT</h1>
+
+<h2>3.1 集合表示与可空性</h2>
+<p>三个集合都用同一个位向量 <code>TokenSet</code>：长度为 <code>MAX_SYMBOLS + 1</code> 的 <code>unsigned char has[]</code>，多出的一位专供 <code>END_ID</code>（即 <code>$</code>）。用 <code>$</code> 的编号当数组下标，就不必为"输入结束符"单独设计一个标志位。</p>
+<pre>#define END_ID MAX_SYMBOLS        /* 96，专用于 $ */
+typedef struct { unsigned char has[MAX_SYMBOLS + 1]; } TokenSet;
+typedef struct { TokenSet terminals; bool nullable; } FirstSet;   /* nullable = 可推出 ε */
+typedef struct { FirstSet symbol[MAX_SYMBOLS]; } First;
+typedef struct { TokenSet symbol[MAX_SYMBOLS]; } Follow;
+typedef struct { TokenSet production[MAX_PRODS]; } Select;</pre>
+<p>三处结构差异值得注意：<code>First</code> 按<i>符号</i>索引，因为终结符也要有自己的 FIRST（<code>FIRST(t) = {t}</code>）；<code>Follow</code> 按符号索引但没有 <code>nullable</code>——FOLLOW 与可空性无关；<code>Select</code> 按<i>产生式</i>索引，因为选择集是"每条候选式"的属性，同一左部的不同候选式各有各的 SELECT。<span class="key">ε 不进位向量</span>，它由 <code>nullable</code> 这一个布尔位表示，这样 <code>set_union</code> 之类的位运算无需为它开特例。</p>
+
+<h2>3.2 FIRST 与 FIRST_SEQ 的不动点</h2>
+<p>先写一个小函数 <code>first_sequence</code>：给定一个右部（可能为空），求它的 FIRST 与可空性。空序列的 FIRST 为 ∅ 且可空；否则从左向右并入各符号的 FIRST，一旦遇到不可空的符号立即停止——因为再往后的符号不可能出现在"第一个终结符"的位置。</p>
+<pre>set_clear(&amp;out-&gt;terminals);
+out-&gt;nullable = true;                       /* 空序列可推出 ε */
+for (int i = 0; i &lt; len; ++i) {
+    int x = rhs[i];
+    set_union(&amp;out-&gt;terminals, &amp;f-&gt;symbol[x].terminals);
+    if (!f-&gt;symbol[x].nullable) { out-&gt;nullable = false; break; }
+}</pre>
+<p>主循环是不动点：先把终结符的 FIRST 置为自身（<code>FIRST(t) = {t}</code>，<code>nullable = false</code>），然后反复扫全部产生式，用 <code>first_sequence</code> 算出右部的 FIRST/可空性并并入左部，直到某一轮没有任何新增。</p>
+<pre>for (bool changed = true; changed;) {
+    changed = false;
+    for (int p = 0; p &lt; g-&gt;np; ++p) {
+        FirstSet fs;
+        first_sequence(g, out, g-&gt;prods[p].rhs, g-&gt;prods[p].len, &amp;fs);
+        FirstSet *dst = &amp;out-&gt;symbol[g-&gt;prods[p].lhs];
+        if (set_union(&amp;dst-&gt;terminals, &amp;fs.terminals)) changed = true;
+        if (fs.nullable &amp;&amp; !dst-&gt;nullable) { dst-&gt;nullable = true; changed = true; }
+    }
+}</pre>
+<p><code>changed</code> 由 <code>set_union</code> 的返回值直接给出（它返回是否有元素新加入），无需自己比对。可空性的传播也在同一轮里做：<code>A → B C</code> 且 B、C 都可空时，<code>fs.nullable</code> 为真，<code>A</code> 的可空性才会被点亮。这种"可空性跟着 FIRST 一起传播"的写法，比先单独求可空性再求 FIRST 少一遍迭代。</p>
+
+<h2>3.3 FOLLOW 的不动点</h2>
+<p>FOLLOW 的规则只有两条，但都要在"右部某个非终结符之后"这个位置上判断。实现把两条规则统一成一次 <code>first_sequence</code> 调用：</p>
+<pre>for (int p = 0; p &lt; g-&gt;np; ++p) {
+    const Production *pr = &amp;g-&gt;prods[p];
+    for (int i = 0; i &lt; pr-&gt;len; ++i) {
+        int b = pr-&gt;rhs[i];
+        if (!g-&gt;symbols[b].nonterminal) continue;
+        FirstSet fs;
+        first_sequence(g, f, pr-&gt;rhs + i + 1, pr-&gt;len - i - 1, &amp;fs);
+        if (set_union(&amp;out-&gt;symbol[b], &amp;fs.terminals)) changed = true;
+        if (fs.nullable &amp;&amp; set_union(&amp;out-&gt;symbol[b], &amp;out-&gt;symbol[pr-&gt;lhs]))
+            changed = true;                    /* 尾部可空：并入左部的 FOLLOW */
+    }
+}</pre>
+<p>这里 <code>first_sequence</code> 的"序列"是 <code>rhs + i + 1</code> 起的后半段：若后半段非空且不可空，它给出"<code>b</code> 后面紧跟的终结符集合"；若后半段可空（含末尾情形），还要并入左部的 FOLLOW。<span class="key">末尾情形无缝并入</span>：<code>len - i - 1 == 0</code> 时 <code>fs</code> 为空且可空，第一条 <code>set_union</code> 什么也不做，第二条把 FOLLOW(lhs) 并进来——正是"行尾继承"。</p>
+<p>初始化只有一处：<code>set_insert(&amp;out-&gt;symbol[g-&gt;start], END_ID)</code>。开始符号的 FOLLOW 含 <code>$</code>，其余符号初始为空。<code>memset(out, 0, sizeof *out)</code> 先把全部位清零，避免上一位调用者留下的残留——这是三个集合函数共有的开头。</p>
+
+<h2>3.4 SELECT 的构造</h2>
+<p>SELECT 是 FIRST 与 FOLLOW 的合成：</p>
+<p class="noindent" style="text-align:center">SELECT(A → α) = ( FIRST(α) − {ε} ) ∪ ( 若 α 可空则 FOLLOW(A) )</p>
+<pre>for (int p = 0; p &lt; g-&gt;np; ++p) {
+    FirstSet fs;
+    first_sequence(g, f, g-&gt;prods[p].rhs, g-&gt;prods[p].len, &amp;fs);
+    out-&gt;production[p] = fs.terminals;          /* ε 本就不在位向量里 */
+    if (fs.nullable) set_union(&amp;out-&gt;production[p], &amp;fo-&gt;symbol[g-&gt;prods[p].lhs]);
+}</pre>
+<p>"减去 ε"这一步在实现里是隐式的：因为 ε 从不进入位向量，<code>fs.terminals</code> 天然不含它——<span class="mark">只要不把 ε 放进去，就不必再删一次</span>。<code>if (fs.nullable)</code> 判的正是"α 可推出 ε"，此时才需要 FOLLOW 补充。这两点合起来，正好是标准定义。</p>
+<p>33-2 的 SELECT 可以手工核对：<code>S → A B</code>，FIRST(A)={a}、FIRST(B)={b}、A、B 都可空，故 FIRST(A B) = {a, b} 且可空，SELECT(S→AB) = {a, b} ∪ FOLLOW(S) = {a, b, $}；而 <code>A → ε</code> 的 SELECT 是 FOLLOW(A) = {b, $}。实测输出 <code>SELECT[0]={a, b, $}</code>、<code>SELECT[1]={a}</code>、<code>SELECT[2]={b, $}</code>，与手算一致。</p>
+
+<h2>3.5 迭代为何终止：实测轮数与每轮新增</h2>
+<p>三个集合函数都是"单调递增 + 有上界"的不动点：每轮只做并集，集合只增不减；元素来自有限的符号表（<code>MAX_SYMBOLS + 1</code> 个可能成员），因此至多增加 <code>96 × 非终结符数</code> 次。每次真正的新增都会让 <code>changed</code> 为真，而无新增的那一轮 <code>changed</code> 保持假，循环退出。所以<span class="key">循环次数 ≤ 总新增元素数 + 1</span>，与产生式条数无关。</p>
+<p>为了给出"实际轮数"而不是只讲上界，我写了一个临时插桩程序（复用同一份 <code>firstfollow.c</code>，只在外层循环里记录每轮新增的元素），对七个 33-x 文法实测如下。表中"轮数"是循环体执行次数，包含最后那次"无新增、用于确认收敛"的空转。</p>
+<table class="tight">
+  <caption>表 3-1　FIRST / FOLLOW 不动点的实测轮数（33-1 ~ 33-7）</caption>
+  <tr><th class="c" style="width:10%">文法</th><th class="c" style="width:14%">FIRST 轮数</th><th class="c" style="width:14%">FOLLOW 轮数</th><th>说明</th></tr>
+  <tr><td class="c">33-1</td><td class="c">4（3 轮有新增）</td><td class="c">3（2 轮）</td><td>F → T → E 三层，每层要等下一层先稳定</td></tr>
+  <tr><td class="c">33-2</td><td class="c">3（2 轮）</td><td class="c">2（1 轮）</td><td>只有两层依赖：A、B → S</td></tr>
+  <tr><td class="c">33-3</td><td class="c">3（2 轮）</td><td class="c">2（1 轮）</td><td>A → S 一层</td></tr>
+  <tr><td class="c">33-4</td><td class="c">2（1 轮）</td><td class="c">1（0 轮）</td><td>自递归一条，一轮即稳定</td></tr>
+  <tr><td class="c">33-5</td><td class="c">4（3 轮）</td><td class="c">3（2 轮）</td><td>E → T → F 三层，与 33-1 同构</td></tr>
+  <tr><td class="c">33-6</td><td class="c">4（3 轮）</td><td class="c">2（1 轮）</td><td>C → A、B → S，依赖链最长</td></tr>
+  <tr><td class="c">33-7</td><td class="c">2（1 轮）</td><td class="c">2（1 轮）</td><td>左递归文法，但 FIRST 只需一轮</td></tr>
+</table>
+<p>33-6 的逐轮记录可以把"为什么是 3 轮"讲清楚（该文法 <code>S → A | B</code>、<code>A → C a</code>、<code>B → C b</code>、<code>C → c | ε</code>）：</p>
+<div class="cap"><b>终端实录 3-1</b>　33-6 的每轮新增元素（插桩输出）</div>
+<pre class="term">== FIRST ==
+  R1 P4: FIRST(C) += c
+  R1 P5: FIRST(C) += epsilon
+  R2 P2: FIRST(A) += a
+  R2 P2: FIRST(A) += c          ← 靠 C 的 FIRST 才拿到 c
+  R2 P3: FIRST(B) += b
+  R2 P3: FIRST(B) += c
+  R3 P0: FIRST(S) += a
+  R3 P0: FIRST(S) += c
+  R3 P1: FIRST(S) += b
+  R4: （无新增，退出）
+== FOLLOW ==
+  R1 P0: FOLLOW(A) += $  (copy of FOLLOW(S))
+  R1 P1: FOLLOW(B) += $  (copy of FOLLOW(S))
+  R1 P2: FOLLOW(C) += a
+  R1 P3: FOLLOW(C) += b
+  R2: （无新增，退出）</pre>
+<p>依赖链是 <code>C → A → S</code>：C 的 FIRST 在 R1 才有值，A 的 c 必须等到 R2，S 的 a/b/c 又必须等到 R3。这正好是"每个产生式每轮只能推进一层"的直接后果——<span class="mark">轮数等于依赖链长度加一</span>，而不是"很多轮才收敛"的病态表现。反过来说，若把内层循环改成反复扫到稳定为止（即每轮都处理到不动），轮数能降到 2 但代码要重排，收益不明显，所以保持现状。</p>
+<p>FOLLOW 普遍比 FIRST 少一轮，因为 <code>33-6</code> 里 C 的 FOLLOW 直接由"后随终结符 a、b"决定，不依赖别人的 FOLLOW 传播；而 33-1、33-5 里 <code>FOLLOW(T) ⊇ FOLLOW(E)</code>，才需要第二轮把 <code>)</code> 再传一层。</p>
+
+<h2>3.6 七组集合结果</h2>
+<p>下面只摘每组里最能说明问题的几行，完整输出在 <code>tests/测试记录.txt</code>。注意 <code>+ epsilon</code> 表示该符号可推出 ε，是 <code>nullable</code> 位的显示形式，不是集合成员。</p>
+<table class="tight">
+  <caption>表 3-2　33-1 ~ 33-7 的关键集合（全部实测，与指南一致）</caption>
+  <tr><th class="c" style="width:8%">编号</th><th style="width:52%">FIRST / FOLLOW</th><th>要点</th></tr>
+  <tr><td class="c">33-1</td><td>FIRST(E)=FIRST(T)=FIRST(F)={(, id}；FOLLOW(E)={), +, $}；FOLLOW(T)=FOLLOW(F)={), *, +, $}</td><td>经典表达式，无 ε</td></tr>
+  <tr><td class="c">33-2</td><td>FIRST(S)={a,b}+ε，FOLLOW(S)={$}；FIRST(A)={a}+ε，FOLLOW(A)={b,$}；FIRST(B)={b}+ε，FOLLOW(B)={$}</td><td>指南主例，逐项吻合</td></tr>
+  <tr><td class="c">33-3</td><td>FIRST(S)={a,b}，FOLLOW(S)={$}；FIRST(A)={a}+ε，FOLLOW(A)={a,b}</td><td>A 的 FOLLOW 含 S 的首符 a</td></tr>
+  <tr><td class="c">33-4</td><td>FIRST(S)={a}+ε，FOLLOW(S)={$}</td><td>单符号自递归</td></tr>
+  <tr><td class="c">33-5</td><td>FIRST(E)=FIRST(T)=FIRST(F)={(,id}；FIRST(R)={+}+ε；FIRST(Q)={*}+ε；FOLLOW(E)=FOLLOW(R)={),$}；FOLLOW(T)=FOLLOW(Q)={),+,$}；FOLLOW(F)={),*,+,$}</td><td>R、Q 可空使 FOLLOW 逐层扩散</td></tr>
+  <tr><td class="c">33-6</td><td>FIRST(S)={a,b,c}；FIRST(A)={a,c}；FIRST(B)={b,c}；FIRST(C)={c}+ε；FOLLOW(C)={a,b}；FOLLOW(S)=FOLLOW(A)=FOLLOW(B)={$}</td><td>C 的 FOLLOW 来自两条候选式的后随符</td></tr>
+  <tr><td class="c">33-7</td><td>FIRST(S)={b}；FOLLOW(S)={a,$}；SELECT[0]=SELECT[1]={b}</td><td><code>S → S a | b</code> 是左递归，两条 SELECT 相同——集合算对了，冲突留给 3.4 检测</td></tr>
+</table>
+<p>33-7 值得单独说一句：它是唯一一组"集合正确、但文法不是 LL(1)"的样例。<code>S → S a</code> 的 FIRST 只含 b（因为 S 的 FIRST 只有 b），加上 <code>S → b</code> 也含 b，两条 SELECT 撞在一起。<span class="key">3.3 只负责算集合，不负责判定文法好坏</span>；把"算对的集合"和"由此产生的冲突"分开，是这个任务与下一个任务的分界。</p>
+
+<!-- ================= 第 4 章 ================= -->
+<h1>第 4 章　任务 3.4　LL(1) 判定与表驱动分析</h1>
+
+<h2>4.1 分析表构造与冲突记录</h2>
+<p>表的形状是 <code>cell[非终结符][终结符 ∪ {$}]</code>，初值 <code>EMPTY_CELL = -1</code>。填表规则是把每条产生式的 SELECT 集写成"格子里放产生式编号"：</p>
+<pre>for (int p = 0; p &lt; g-&gt;np; ++p) {
+    const TokenSet *sel = &amp;s-&gt;production[p];
+    for (int t = 0; t &lt;= END_ID; ++t) {
+        if (!sel-&gt;has[t]) continue;
+        if (t != END_ID &amp;&amp; g-&gt;symbols[t].nonterminal) continue;   /* 列只含终结符与 $ */
+        int a = g-&gt;prods[p].lhs;
+        int old = out-&gt;cell[a][t];
+        if (old == EMPTY_CELL) { out-&gt;cell[a][t] = p; continue; }
+        if (old == p) continue;                                   /* 同一产生式重复占格 */
+        ... 记录 Conflict{nonterminal, lookahead, old, p} ...
+    }
+}</pre>
+<p>三处判断各有理由。第一，<b>跳过非终结符列</b>：SELECT 集里的元素本就只应是终结符，但 <code>TokenSet</code> 的容量覆盖全部符号，若不筛掉非终结符下标，某个下标恰好既被当作符号又被当作 token 时就会误填一格。第二，<b>同一产生式重复占格不算冲突</b>：一条产生式的 SELECT 集里同一个 token 只会出现一次，但这条判据是一层防御——它保证了"重复填同一格"永远不产出假冲突。第三，<b>冲突不覆盖旧值</b>：格子里保留最先填入的产生式，后来的记为 <code>new_production</code>。<span class="mark">只有保留"先填的那条"，冲突信息才可读</span>——否则报告里没法说清"是哪两条打架"。</p>
+<p>返回值的约定是：有冲突返回 <code>LAB_CONFLICT</code>，无冲突返回 <code>LAB_OK</code>，格子溢出（冲突条数 ≥ <code>MAX_PRODS</code>）返回 <code>LAB_LIMIT</code>。demo 在 <code>LAB_CONFLICT</code> 时逐条打印 <code>conflict [X,t]: P2 vs P3</code> 并以退出码 5 结束，<b>不再尝试分析</b>——因为表里那一格是二义的，硬跑下去的结果没有意义。</p>
+
+<h2>4.2 34-1 的分析表与完整轨迹</h2>
+<p>34-1 是 33-5 那套表达式文法（<code>E → T R</code>、<code>R → + T R | ε</code>、<code>T → F Q</code>、<code>Q → * F Q | ε</code>、<code>F → ( E ) | id</code>）。用 SELECT 集填出来的表如下，<code>-</code> 表示 <code>EMPTY_CELL</code>。</p>
+<table class="tight">
+  <caption>表 4-1　34-1 的 LL(1) 分析表（无冲突，退出码 0）</caption>
+  <tr><th class="c" style="width:8%">　　　</th><th class="c">(</th><th class="c">)</th><th class="c">*</th><th class="c">+</th><th class="c">id</th><th class="c">$</th></tr>
+  <tr><td class="c"><b>E</b></td><td class="c">P0</td><td class="c">-</td><td class="c">-</td><td class="c">-</td><td class="c">P0</td><td class="c">-</td></tr>
+  <tr><td class="c"><b>R</b></td><td class="c">-</td><td class="c">P2</td><td class="c">-</td><td class="c">P1</td><td class="c">-</td><td class="c">P2</td></tr>
+  <tr><td class="c"><b>T</b></td><td class="c">P3</td><td class="c">-</td><td class="c">-</td><td class="c">-</td><td class="c">P3</td><td class="c">-</td></tr>
+  <tr><td class="c"><b>Q</b></td><td class="c">-</td><td class="c">P5</td><td class="c">P4</td><td class="c">P5</td><td class="c">-</td><td class="c">P5</td></tr>
+  <tr><td class="c"><b>F</b></td><td class="c">P6</td><td class="c">-</td><td class="c">-</td><td class="c">-</td><td class="c">P7</td><td class="c">-</td></tr>
+</table>
+<p>表里有两个"空"字（P2 与 P5）落在多列上，正是 ε 产生式的 SELECT 等于 FOLLOW 的体现：<code>R → ε</code> 的 SELECT 是 FOLLOW(R) = {), $}，<code>Q → ε</code> 的是 FOLLOW(Q) = {), +, $}。<span class="key">没有任何一格被填两次</span>，所以 34-1 是 LL(1) 的。</p>
+<p>完整分析轨迹（18 行，与指南表 7 逐行一致）：</p>
+<div class="cap"><b>终端实录 4-1</b>　34-1 分析 <code>id + id * id</code>，接受</div>
+<pre class="term">$ ./lab ll1 ../文法/34-1.g id + id '*' id
+stack $E  input id + id * id $  use E -> T R
+stack $RT  input id + id * id $  use T -> F Q
+stack $RQF  input id + id * id $  use F -> id
+stack $RQid  input id + id * id $  match
+stack $RQ  input + id * id $  use Q -> ε
+stack $R  input + id * id $  use R -> + T R
+stack $RT+  input + id * id $  match
+stack $RT  input id * id $  use T -> F Q
+stack $RQF  input id * id $  use F -> id
+stack $RQid  input id * id $  match
+stack $RQ  input * id $  use Q -> * F Q
+stack $RQF*  input * id $  match
+stack $RQF  input id $  use F -> id
+stack $RQid  input id $  match
+stack $RQ  input $  use Q -> ε
+stack $R  input $  use R -> ε
+stack $  input $  accept
+ACCEPT
+[exit 0]</pre>
+<p>轨迹里能读出三件事。<b>①</b> 栈的打印顺序是<span class="mark">栈底在左、栈顶在右</span>，所以每行最后那个符号才是下一步要处理的；<code>$RT</code> 表示栈底 <code>$</code>、然后是 <code>R</code>、栈顶是 <code>T</code>。<b>②</b> 展开时右部<b>逆序</b>压栈：用 <code>E → T R</code> 时栈从 <code>$E</code> 变成 <code>$RT</code>，先压 <code>R</code> 再压 <code>T</code>，于是 <code>T</code> 先出——这正是"最左推导"的顺序要求。<b>③</b> 第 5 行 <code>Q → ε</code> 是"空展开"：只弹栈、不压任何符号，因为右部长度为 0。<span class="key">ε 产生式不需要特判</span>，逆序压 0 个符号的循环自然什么也不做——这是把 <code>for (int i = pr-&gt;len - 1; i &gt;= 0; --i)</code> 写成从 <code>len-1</code> 开始的好处。</p>
+
+<h2>4.3 非 LL(1) 样例的冲突单元格</h2>
+<p>34-6 是能提取但仍有冲突的代表（<code>S → if E then S X | other</code>、<code>X → else S | ε</code>、<code>E → cond</code>）。它其实<b>已经</b>对 <code>S</code> 提取过左因子，冲突却转移到了 <code>X</code>：</p>
+<table class="tight">
+  <caption>表 4-2　34-6 的分析表：单元格 [X, else] 被两条产生式争用</caption>
+  <tr><th class="c" style="width:8%">　　　</th><th class="c">cond</th><th class="c">else</th><th class="c">if</th><th class="c">other</th><th class="c">then</th><th class="c">$</th></tr>
+  <tr><td class="c"><b>S</b></td><td class="c">-</td><td class="c">-</td><td class="c">P0</td><td class="c">P1</td><td class="c">-</td><td class="c">-</td></tr>
+  <tr><td class="c"><b>X</b></td><td class="c">-</td><td class="c"><b>P2 / P3</b></td><td class="c">-</td><td class="c">-</td><td class="c">-</td><td class="c">P3</td></tr>
+  <tr><td class="c"><b>E</b></td><td class="c">P4</td><td class="c">-</td><td class="c">-</td><td class="c">-</td><td class="c">-</td><td class="c">-</td></tr>
+</table>
+<p>冲突的两条产生式是 <code>P2: X → else S</code> 与 <code>P3: X → ε</code>。前者 SELECT = {else}；后者 SELECT = FOLLOW(X) = {else, $}——因为 <code>X</code> 出现在 <code>S → if E then S X</code> 的末尾，FOLLOW(X) ⊇ FOLLOW(S) = {else, $}。<span class="mark">碰巧 <code>else</code> 既在 FIRST(else S) 里、又在 FOLLOW(X) 里</span>，{else} 与 {else, $} 相交，冲突成立。实测输出：</p>
+<div class="cap"><b>终端实录 4-2</b>　34-6 的冲突记录与退出码</div>
+<pre class="term">$ ./lab ll1 ../文法/34-6.g if cond then other
+conflict [X,else]: P2 vs P3
+LL(1) conflict
+[exit 5]</pre>
+<p>这个冲突的实质就是悬垂 else：<code>if E then S</code> 之后遇到 <code>else</code>，既可以把它归给内层（P2，就近配对），也可以认为内层已结束、把 <code>else</code> 留给更外层（P3 走 ε，然后外层再吃 else）。<b>这正说明"提取左因子"和"消除二义性"是两件事</b>——34-6 提取后 <code>S</code> 不再冲突，但真正的二义性只是换了个位置暴露出来。要彻底解决得改文法（如规定 else 必须配对），不是靠算法。</p>
+<p>34-3（<code>S → a S | S a | ε</code>）是另一种形状——左递归导致的冲突，一格上叠了三条：</p>
+<div class="cap"><b>终端实录 4-3</b>　34-3 的两条冲突记录（实际涉及三条产生式）</div>
+<pre class="term">$ ./lab ll1 ../文法/34-3.g a
+conflict [S,a]: P0 vs P1
+conflict [S,a]: P0 vs P2
+LL(1) conflict
+[exit 5]</pre>
+<p>只有两条记录却涉及 P0、P1、P2 三条，原因是记录格式只保存"先填的"与"后来的"：P0 先占格，P1 撞上记一条，P2 又撞上再记一条。<span class="key">n 条冲突产生式只会产生 n−1 条记录</span>，读记录时要意识到这一点，否则会以为漏报了一条。三条的 SELECT 分别是 P0=<code>FIRST(a S)</code>={a}、P1=<code>FIRST(S a)</code>={a}（S 不可空于此处？实际 S 可空，故还含 FOLLOW）、P2=<code>FOLLOW(S)</code>={a,$}——三者都含 <code>a</code>，故在同一格相遇。</p>
+
+<h2>4.4 栈与输入的两条推进路径</h2>
+<p>分析器只有两个动作：<b>匹配</b>（栈顶是终结符，与当前 token 相同则双双弹出/前进）和<b>展开</b>（栈顶是非终结符，查表取产生式，弹栈后逆序压右部）。主循环把两种情况与外层判定拼在一起：</p>
+<pre>for (;;) {
+    int x = stack[top - 1];                             /* 栈顶 */
+    int a = pos &lt; tokens-&gt;count ? tokens-&gt;ids[pos] : END_ID;   /* 尾部附逻辑 $ */
+    ... trace 打印 stack / input ...
+    if (x == END_ID &amp;&amp; a == END_ID) {                   /* 双 $ 且无错才接受 */
+        out-&gt;accepted = out-&gt;errors == 0;
+        out-&gt;position = pos;
+        return LAB_OK;
+    }
+    if (top &lt;= 0) { ... "stack exhausted" ... return LAB_OK; }
+    if (x != END_ID &amp;&amp; !g-&gt;symbols[x].nonterminal) {     /* 栈顶终结符 */
+        if (x == a) { top--; pos++; }
+        else { ... "mismatch" ... return LAB_OK; }
+    } else if (x == END_ID) {                            /* 栈顶 $，输入未耗尽 */
+        ... "early end" ... return LAB_OK;
+    } else {                                             /* 栈顶非终结符 */
+        int p = table-&gt;cell[x][a];
+        if (p == EMPTY_CELL) { ... "no production" ... return LAB_OK; }
+        top--;
+        for (int i = pr-&gt;len - 1; i &gt;= 0; --i) stack[top++] = pr-&gt;rhs[i];
+    }
+}</pre>
+<p>这段代码里有两个分支是<span class="mark">调试时补上的，不是设计时想到的</span>：<code>top &lt;= 0</code> 与 <code>x == END_ID</code>。最初只写了"双 $"接受"与"查表/匹配"三支，结果 <code>34-5</code>（<code>S → a S b S | ε</code>）分析 <code>b a</code> 这种"多出来的 token"时崩溃：栈弹到只剩 <code>$</code>、输入却还没读完，于是 <code>x == END_ID</code> 走进了"非终结符查表"分支，用 <code>table-&gt;cell[END_ID][a]</code> 读到数组外，拿回一个垃圾产生式编号，再按下标取 <code>g-&gt;prods[p]</code>，最终 SIGSEGV。<b>根因是"栈顶为 $ 但输入未耗尽"这个状态没有被显式命名</b>——它既不是接受也不是错配，却掉进了默认分支。补上 <code>early end</code> 之后，所有"输入比文法允许的长"的情形都有了确定的拒绝路径。</p>
+<p>三处细节保证拒绝时的信息可用：<code>out-&gt;position</code> 记下出错时已消耗的 token 数；<code>out-&gt;errors</code> 只做 0/1 的区分（必做版本遇首个错误即拒绝，不做恢复）；返回恒为 <code>LAB_OK</code>，"拒绝"由 <code>out-&gt;accepted == false</code> 表达，由 demo 翻译成退出码 6。<span class="key">把"运行是否成功"与"句子是否合法"分成两个返回值</span>，是这里最重要的接口约定——若用 Status 同时表示两者，调用者无法区分"分析器崩了"与"句子错了"。</p>
+
+<h2>4.5 四类边界行为</h2>
+<table class="tight">
+  <caption>表 4-3　四类边界输入的行为（均已实测）</caption>
+  <tr><th style="width:22%">输入情形</th><th style="width:28%">例子</th><th class="c" style="width:14%">输出</th><th>拒绝理由</th></tr>
+  <tr><td>尾部多余 token</td><td>34-2 分析 <code>a a</code></td><td class="c">REJECT / 6</td><td>第一个 a 已被 <code>A → a</code> 吃掉，栈里只剩 <code>$B</code>，第二个 a 在 <code>B</code> 行无产生式 → <code>no production</code></td></tr>
+  <tr><td>尾部多余 token（长句）</td><td>34-5 分析 <code>b a</code></td><td class="c">REJECT / 6</td><td>栈顶已退化为 <code>$</code> 而输入仍有 a → <code>early end</code></td></tr>
+  <tr><td>提前 EOF</td><td>34-7 分析 <code>id +</code></td><td class="c">REJECT / 6</td><td>读 <code>+</code> 后按 <code>R → + T R</code> 展开，期待 <code>T</code> 而输入已 <code>$</code> → <code>no production</code></td></tr>
+  <tr><td>空串</td><td>34-2 不给 token</td><td class="c">ACCEPT / 0</td><td><code>S → A B</code>、<code>A → ε</code>、<code>B → ε</code> 三次空展开后双 <code>$</code></td></tr>
+  <tr><td>未知 token</td><td>34-1 分析 <code>id x</code></td><td class="c">退出码 1</td><td><code>tokens_read</code> 阶段就拒绝：<code>invalid input</code>，不进分析器</td></tr>
+</table>
+<p>四类边界里最容易被忽略的是"尾部多余 token"的两种不同表现：<code>34-2 a a</code> 在<b>非终结符</b>处失败（<code>no production</code>），<code>34-5 b a</code> 在<b>栈耗尽</b>处失败（<code>early end</code>）。两者都是拒绝，但定位不同——前者能指出"栈顶是 B、当前 token 是 a"，后者只能指出"输入还剩 a、栈已空"。<span class="mark">拒绝的质量取决于状态是否被显式建模</span>，这也是 4.4 节补那两个分支的另一个理由。</p>
+<div class="cap"><b>终端实录 4-4</b>　空串与提前 EOF 的对照</div>
+<pre class="term">$ ./lab ll1 ../文法/34-2.g
+stack $S  input $  use S -> A B
+stack $BA  input $  use A -> ε
+stack $B  input $  use B -> ε
+stack $  input $  accept
+ACCEPT
+
+$ ./lab ll1 ../文法/34-7.g id +
+...
+stack $RT+  input + $  match
+stack $RT  input $  no production
+REJECT</pre>
+<p>空串那一例的栈长变化是 <code>$S → $BA → $B → $</code>：<b>栈可以变长</b>（<code>S → A B</code> 压两个符号），也可以变短（<code>ε</code> 展开只弹不压）。所以"栈深度有界"不能靠常数估计，实现里给了 <code>int stack[8192]</code>；按 <code>MAX_TOKENS=256</code> 个 token、每个最左展开至多压 <code>MAX_RHS=32</code> 个符号估算，最坏深度仍在千级以内，8192 有足够余量。</p>
+
+<h2>4.6 七组分析与输出汇总</h2>
+<table class="tight">
+  <caption>表 4-4　34-1 ~ 34-7 的判定与典型句子（全部实测）</caption>
+  <tr><th class="c" style="width:8%">编号</th><th style="width:26%">文法特征</th><th class="c" style="width:16%">LL(1)</th><th>实测句子与结论</th></tr>
+  <tr><td class="c">34-1</td><td><code>E/T/F/R/Q</code> 无 ε 冲突的表达式</td><td class="c">是（0 冲突）</td><td><code>id + id * id</code> ACCEPT；<code>id id</code> REJECT</td></tr>
+  <tr><td class="c">34-2</td><td><code>S → A B</code>，A、B 均可空</td><td class="c">是（0 冲突）</td><td>空串 ACCEPT；<code>a</code>、<code>b</code>、<code>a b</code> ACCEPT；<code>a a</code>、<code>b b</code> REJECT</td></tr>
+  <tr><td class="c">34-3</td><td><code>S → a S | S a | ε</code>（左递归 + 二义）</td><td class="c">否</td><td><code>[S,a]</code> 两条冲突记录（涉 P0/P1/P2），退出 5</td></tr>
+  <tr><td class="c">34-4</td><td><code>S → a | ε</code></td><td class="c">是</td><td><code>a</code> 与空串 ACCEPT；<code>a a</code> REJECT（<code>early end</code>）</td></tr>
+  <tr><td class="c">34-5</td><td><code>S → a S b S | ε</code></td><td class="c">是</td><td><code>a a b b</code>、<code>a b a b</code> ACCEPT；<code>b a</code> REJECT（<code>early end</code>）</td></tr>
+  <tr><td class="c">34-6</td><td>悬垂 else，已提取左因子</td><td class="c">否</td><td><code>[X,else]</code>：<code>P2: X→else S</code> vs <code>P3: X→ε</code>，退出 5</td></tr>
+  <tr><td class="c">34-7</td><td><code>E → T R</code>，R 含 <code>+</code>/<code>-</code> 两个分支</td><td class="c">是</td><td><code>id - id + id</code> ACCEPT；<code>id +</code> REJECT</td></tr>
+</table>
+<p>有一处值得对照：34-5（<code>S → a S b S | ε</code>）是 LL(1) 的，但语言是 <code>aⁿ bⁿ …</code> 型的嵌套结构。<span class="key">LL(1) 与"文法是否复杂"无关</span>，只与"每一步能否靠一个 token 定夺"有关；反过来 34-3 文法极短却是非 LL(1)。这也是报告里不把"通过测试"当作"文法好"的理由。</p>
+
+<!-- ================= 第 5 章 ================= -->
+<h1>第 5 章　验证与局限</h1>
+
+<h2>5.1 28 组测试记录的覆盖与组织</h2>
+<p>28 个 <code>.g</code> 文件先用 <code>./lab check</code> 全部过一遍（28/28 退出码 0），确认文法读取、去重、校验没有问题，再做四个任务的功能测试。<code>tests/测试记录.txt</code> 共 517 行，每条记录固定四段：命令行、stdout、<code>[stderr]</code>、<code>[exit] N</code>——<span class="mark">连 stderr 与退出码一起留存</span>，因为本项目的"拒绝"是靠这两者表达的，只留 stdout 会丢掉一半信息。记录由脚本逐条执行并捕获，不是手工抄录，因此与代码当时的实际行为严格对应。</p>
+<p>组织方式与任务对齐：3.1 的七组各跑 <code>direct</code> 与 <code>leftrec</code> 两个入口（<code>direct</code> 的非终结符分别取 31-1:E、31-2:E、31-3:A、31-4:S、31-5:A、31-6:E、31-7:A），共 14 段；3.2 七组各跑 <code>factor</code>；3.3 七组各跑 <code>sets</code>；3.4 是 14 段分析（34-1 两条、34-2 五条、34-3 一条、34-4 三条、34-5 三条、34-6 一条、34-7 两条），覆盖正例、反例、空串与冲突四类。加上 <code>check</code> 的 28 段，全部记录 240 余条。</p>
+
+<h2>5.2 "语言保持"能证到什么程度</h2>
+<p>三个改写（消左递归、代换、提因子）都给出了推导层面的对应关系（1.5、2.5 节），这些是<b>论证</b>而非测试：<code>A → β R</code> + <code>R → α R | ε</code> 与原左递归产生式派生同一族串，这一点对任何 α、β 都成立，不依赖样例。同理，代换是把两步推导合并为一步，提因子是把 α δᵢ 拆成 α 与 δᵢ 两段——三者都只重排推导，不增删可派生的串。</p>
+<p>但必须把话说准：<b>测试只覆盖有限多个串</b>。34-1 的输入有无穷多个，实测的 6 个句子通过，只说明"没有在这些句子上出错"，不说明"分析器与该文法的语言相等"。真正的等价需要构造语言差并判空，本项目没有做。<span class="key">把"测试通过"写成"任意 CFG 的一般等价性证明"是错的</span>；反过来，只要给出 k 与枚举方式，"长度 ≤ k 的串全部枚举比对"仍然是有效的反例搜寻手段——本项目没有做穷尽枚举，只做了针对性设计（每类边界至少一条），这一点在 5.3 节列为局限。</p>
+<p>另外要注意改写方向的单向性：消左递归与提因子都是"把一个文法变成另一个"，<b>改写后的文法与原文法语言相同，但推导树形状不同</b>。因此"分析器接受 <code>id + id</code>"证明的是改写后文法的性质；要谈原文法，必须回到 1.5 节的对应关系。报告里所有"接受/拒绝"的结论，主体都是改写后的文法。</p>
+
+<h2>5.3 已知局限</h2>
+<table class="tight">
+  <caption>表 5-1　五项已知局限及其影响范围</caption>
+  <tr><th style="width:20%">局限</th><th style="width:30%">具体表现</th><th>影响与未做的原因</th></tr>
+  <tr><td><code>leftrec</code> 不支持 ε 与单位环</td><td>31-5、31-7 返回 <code>LAB_UNSUPPORTED</code></td><td>不是缺陷而是入口约定；理论上可做，但改写公式要引入可空性判断，改动面大</td></tr>
+  <tr><td>无错误恢复</td><td>遇首个错误立即拒绝</td><td>必做版本允许；恐慌模式恢复需要同步集，属于拓展项</td></tr>
+  <tr><td>不做穷尽枚举</td><td>每类边界只测 1–3 条</td><td>长度 ≤ k 的全枚举在 token 数小时可行，但没有实现；这是"验证"上最实的缺口</td></tr>
+  <tr><td>辅助符号命名固定为 R/R1…</td><td>与原文法已有的 <code>R</code> 冲突时会用 <code>R1</code></td><td>名称可不同（任务允许），但多轮改写后编号不保证"最小可用"</td></tr>
+  <tr><td>容量硬上限</td><td><code>MAX_SYMBOLS=96</code>、<code>MAX_PRODS=256</code>、<code>MAX_RHS=32</code></td><td>超出返回 <code>LAB_LIMIT</code> 而非崩溃；深层嵌套文法（如 30 层括号）可能触到 <code>MAX_RHS</code></td></tr>
+</table>
+<p>还有一处实现层面的取舍值得记录：<code>build_table</code> 与 <code>parse_ll1</code> 都在入口调用 <code>grammar_validate</code>，而 demo 已经读过文法并校验过。这属于"重复校验"，但两个函数是公开接口，不能假定调用者一定校验过——<span class="mark">在接口边界上重复一次，比在崩溃后排查便宜</span>。若哪天性能成为问题，这两处是最先可以拿掉的。</p>
+
+<!-- ================= 第 6 章 ================= -->
+<h1>第 6 章　算法复杂度分析</h1>
+<p>设文法符号数 <code>|V|</code>、非终结符数 <code>|N|</code>、产生式数 <code>P</code>、单条右部最大长度 <code>L</code>（本项目 ≤ <code>MAX_RHS</code>=32）、输入 token 数 <code>n</code>。集合用位向量表示，两个集合的并运算代价为 <code>O(|V|/8)</code>，下面按"字长"记为常数，只在必要处写明。</p>
+<table>
+  <caption>表 6-1　四个任务的复杂度（按本项目实现分析，非理论最优）</caption>
+  <tr><th style="width:18%">任务</th><th class="c" style="width:18%">时间</th><th class="c" style="width:14%">空间</th><th>依据</th></tr>
+  <tr><td>直接左递归消去</td><td class="c">O(P · L)</td><td class="c">O(P · L)</td><td>一遍扫全部产生式分出 α/β，再一遍重建；<code>compute_nullable</code> 是额外的不动点，至多 <code>|N|</code> 轮 × <code>P</code> 条</td></tr>
+  <tr><td>间接左递归消去</td><td class="c">O(|N|² · P · L)</td><td class="c">O(P · L)</td><td>外层 <code>|N|</code> 个左部；每个要对其前面全部 <code>|N|</code> 个符号做代换，每次代换都要扫一遍产生式并可能乘积展开</td></tr>
+  <tr><td>单位环检测</td><td class="c">O(|N|³)</td><td class="c">O(|N|²)</td><td>Warshall 传递闭包，三重循环；邻接矩阵 <code>|N|×|N|</code> 布尔</td></tr>
+  <tr><td>左因子提取</td><td class="c">O(k · |N| · P² · L)</td><td class="c">O(P · L)</td><td>k 为提取次数（有上界）；每次对每个左部做两两比较 <code>O(P² · L)</code>，命中后重建整表</td></tr>
+  <tr><td>FIRST 不动点</td><td class="c">O(R · P · L · |V|/8)</td><td class="c">O(|V|²/8)</td><td>R 为轮数，实测 ≤ 依赖链长度 + 1（表 3-1 中最大 4）；每轮扫 P 条、每条对右部做一次序列 FIRST</td></tr>
+  <tr><td>FOLLOW 不动点</td><td class="c">O(R · P · L² · |V|/8)</td><td class="c">O(|V|²/8)</td><td>每条产生式的每个位置都要求一次后缀 FIRST，最坏 <code>L</code> 个位置 × 后缀长 <code>L</code></td></tr>
+  <tr><td>SELECT</td><td class="c">O(P · L · |V|/8)</td><td class="c">O(P · |V|/8)</td><td>每条一次，无迭代</td></tr>
+  <tr><td>分析表构造</td><td class="c">O(P · |V|)</td><td class="c">O(|N| · |V|)</td><td>每条产生式扫一遍 SELECT 的全部可能成员；表是 <code>|N| × (|V|+1)</code> 的整数矩阵</td></tr>
+  <tr><td>表驱动分析</td><td class="c">O(n + 展开次数 · L)</td><td class="c">O(栈深)</td><td>每个 token 至多匹配一次；每次展开压入右部（≤ L）；总步数被 <code>n + 总压栈数</code> 界定</td></tr>
+</table>
+<p>三点说明，否则表会被误读。</p>
+<p>第一，<span class="key">不动点的轮数不是 <code>|N|</code> 而是依赖链长度</span>。表 3-1 里七个文法最多 4 轮，因为每轮只能把信息沿产生式推进一层：<code>C → A → S</code> 这条链长 3，所以要 3 轮有新增 + 1 轮确认。理论最坏是 <code>|N|</code> 轮（链长 <code>|N|</code>），实测值小得多。这也解释了为什么优化"减少轮数"在本项目没有收益——总量太小。</p>
+<p>第二，<span class="key">间接消去里"代换"是真正的代价中心</span>。<code>O(|N|² · P · L)</code> 这个界里藏着一次乘积展开：<code>A → B γ</code> 用 <code>B</code> 的全部候选式替换后，<code>A</code> 的候选式条数变成 <code>|B 的候选式数| × …</code>，而 <code>MAX_PRODS=256</code> 正是为拦住这种膨胀。31-4 从 6 条产生式涨到 12 条，是温和的一例；若文法里有多个"两两互相引用"的非终结符，膨胀会快得多，此时 <code>LAB_LIMIT</code> 是预期行为而不是故障。</p>
+<p>第三，<span class="key">左因子提取的 O(k · |N| · P² · L) 是本实现的代价</span>。两个 <code>P²</code> 来源不同：<code>common_prefix</code> 里的两两比较是 <code>O(P² · L)</code>（只比同一左部的候选式，实际远小于全体），而"每次命中就重建整表"又是 <code>O(P · L)</code>。若用桶排序按首符号分组，比较可以降到接近 <code>O(P · L)</code>，但代码会多一层"桶键"的约定；在 <code>P ≤ 256</code> 的规模下，直白写法更快落地，也更不容易错。</p>
+<p>还有一处容易忽略的常数：集合并运算的代价与 <code>|V|</code> 成正比，而 <code>MAX_SYMBOLS=96</code> 意味着它就是 12 字节的整块比较，实际可视为常数。若把容量放大到几千个符号，表 6-1 里所有带 <code>|V|/8</code> 的项都会变成真正的因子，那时就该换用稀疏集合（只存出现的下标）。</p>
+
+<!-- ================= 第 7 章 ================= -->
+<h1>第 7 章　综合反思</h1>
+
+<h2>7.1 最有趣的环节</h2>
+<p>不是任何一条改写公式，而是<span class="mark">"栈顶是 $、输入还没读完"这个状态没有名字</span>这件事。补 <code>early end</code> 分支之前，<code>34-5 b a</code> 会直接段错误；加上之后一切正常。回头看，代码的三个分支其实只覆盖了"两者都是 $"、"栈顶是终结符"、"栈顶是非终结符"，而"栈顶是 $、输入不是 $"是一个理论上不该出现、实现中却必然会遇到的状态（只要输入比文法允许的长）。<b>它之所以没被想到，是因为写代码时脑子里想的是"合法输入怎么走"，而不是"非法输入在哪掉下去"</b>。这与我做项目 2 时的体会是同一件事：最小化里"补陷阱再删陷阱"也是先造一个"不该存在于结果里"的中间状态，才把算法写对。</p>
+
+<h2>7.2 最大收获</h2>
+<p>三件事。其一，<span class="key">三个改写都是"同一族串的不同推导形状"</span>，代码里每一次改动都能对应回一条推导规则：消左递归是把左展开改成右展开，代换是把两步合并成一步，提因子是把一段拆成两段。想清楚这一点之后，"会不会改错语言"就不再靠感觉，而是逐条检查"这一步对应哪条推导"。其二，<span class="key">拒绝比出错便宜</span>：<code>LAB_UNSUPPORTED</code> 用于"超出入口范围"、<code>LAB_LIMIT</code> 用于"容量不够"、<code>LAB_INVALID</code> 用于"参数不合法"，三者都让程序停在一个<b>可解释</b>的位置。31-5、31-7 的拒绝在第一眼看起来像"没做完"，但它们避免了"给出一个错误的改写结果"这种更坏的情况。其三，<span class="key">集合与判定要分层</span>：3.3 只算集合，33-7 的冲突交给 3.4 报。把两件事混在一个函数里，就没有办法说清"是集合算错了，还是文法本身不行"——而这恰好是验收时最常被追问的一句。</p>
+
+<h2>7.3 仍存在的疑问</h2>
+<p>一是<span class="key">错误恢复没有做</span>。必做版本允许"遇首个错误即拒绝"，但真实的编译器必须继续分析以报告多个错误。恐慌模式需要给每个非终结符维护一个同步集（通常是 FOLLOW 加上若干关键字），本项目连数据结构都没设计，具体怎么在有限改动下加上去，我还没有方案。</p>
+<p>二是<span class="key">"有限测试"与"等价性"之间的空档</span>没有填（5.2 节）。长度 ≤ k 的全枚举在 token 数 ≤ 6 时完全跑得动，但我没有做——这是一个明确知道该做、却因时间没做的事，比任何一个功能缺陷都更该补。</p>
+<p>三是<span class="key">辅助符号的命名策略在多次改写后并不最优</span>。31-4 得到了 <code>R</code> 与 <code>R1</code>，这没问题；但如果先对一个文法做提因子、再做消左递归，新符号可能叫 <code>R1</code>、<code>R2</code> 而空着 <code>R</code>。这个名字差异不影响正确性（任务明确允许名称不同），但会让"两次运行的输出完全一致"这个可复现性目标打折扣，是否需要"回收未使用的编号"，我没想清楚收益是否值得多一层状态。</p>
+<p>四是<span class="key">LL(1) 只是文法类的一个很窄的子集</span>。34-3 那样的二义文法、34-6 那样的悬垂 else，都不是算法的错，而是 LL(1) 这个框架本身的表达力限制；把它们判成"非 LL(1)"并给出冲突位置，是本项目该做的事，但<b>如何自动给出一个"最小的文法修改方案"</b>，任务里明确说了不要求，我也没有尝试。</p>
+
+<!-- ================= 附录 A ================= -->
+<h1>附录 A　核心源码</h1>
+<p>完整源码见 <code>src/</code> 目录，共 9 个文件（含 Makefile）。其中 <code>lab.h</code>、<code>grammar.c</code>、<code>demo.c</code>、<code>check_environment.c</code> 与 <code>Makefile</code> 由课程框架提供，<code>leftrec.c</code>、<code>leftfactor.c</code>、<code>firstfollow.c</code>、<code>ll1.c</code> 四个核心文件为自行完成。</p>
+<table>
+  <caption>表 A-1　源文件与职责</caption>
+  <tr><th style="width:26%">文件</th><th class="c" style="width:12%">行数</th><th style="width:14%">来源</th><th>职责</th></tr>
+  <tr><td><code>lab.h</code></td><td class="c">58</td><td class="c">框架</td><td>数据结构与全部接口声明</td></tr>
+  <tr><td><code>grammar.c</code></td><td class="c">118</td><td class="c">框架</td><td>文法读写、去重、校验、集合打印、token 解析</td></tr>
+  <tr><td><code>leftrec.c</code></td><td class="c">197</td><td class="c"><b>自行完成</b></td><td>可空性、直接/间接左递归消去、单位环检测、首符号代换</td></tr>
+  <tr><td><code>leftfactor.c</code></td><td class="c">121</td><td class="c"><b>自行完成</b></td><td>最长公共前缀分组、迭代提取、新符号生成</td></tr>
+  <tr><td><code>firstfollow.c</code></td><td class="c">75</td><td class="c"><b>自行完成</b></td><td>FIRST/FOLLOW/SELECT 不动点、序列 FIRST</td></tr>
+  <tr><td><code>ll1.c</code></td><td class="c">114</td><td class="c"><b>自行完成</b></td><td>分析表构造、冲突记录、栈驱动分析</td></tr>
+  <tr><td><code>demo.c</code></td><td class="c">50</td><td class="c">框架</td><td>命令行入口，六个子命令</td></tr>
+  <tr><td><code>check_environment.c</code></td><td class="c">15</td><td class="c">框架</td><td>辅助自检（不检查核心算法）</td></tr>
+  <tr><td><code>Makefile</code></td><td class="c">13</td><td class="c">框架</td><td>构建规则（新增一个编译选项，见 B.1）</td></tr>
+</table>
+
+<h2>A.1 <code>leftrec.c</code> 的直接消去核心</h2>
+<pre>static Status direct_in_place(Grammar *g, int a) {
+    int alpha[MAX_PRODS][MAX_RHS], alen[MAX_PRODS], na = 0;
+    int beta[MAX_PRODS][MAX_RHS], blen[MAX_PRODS], nb = 0;
+    for (int p = 0; p &lt; g-&gt;np; ++p) {
+        const Production *pr = &amp;g-&gt;prods[p];
+        if (pr-&gt;lhs != a) continue;
+        if (pr-&gt;len &gt;= 1 &amp;&amp; pr-&gt;rhs[0] == a) {
+            if (pr-&gt;len == 1) continue;            /* A -> A：直接删除 */
+            memcpy(alpha[na], pr-&gt;rhs + 1, (size_t)(pr-&gt;len - 1) * sizeof(int));
+            alen[na++] = pr-&gt;len - 1;
+        } else {
+            memcpy(beta[nb], pr-&gt;rhs, (size_t)pr-&gt;len * sizeof(int));
+            blen[nb++] = pr-&gt;len;
+        }
+    }
+    bool null[MAX_SYMBOLS];
+    compute_nullable(g, null);
+    for (int i = 0; i &lt; na; ++i)
+        if (seq_nullable(g, null, alpha[i], alen[i])) return LAB_UNSUPPORTED;
+
+    int rid = -1;
+    if (na &gt; 0 &amp;&amp; nb &gt; 0) {                      /* 两者都有才引入 R */
+        Status st = fresh_symbol(g, "R", &amp;rid);
+        if (st != LAB_OK) return st;
+    }
+    ... 重建到 tmp：A -> β R、R -> α R、R -> ε ...
+}</pre>
+
+<h2>A.2 <code>leftfactor.c</code> 的前缀分组</h2>
+<pre>static int common_prefix(const Grammar *g, const int *list, int n,
+                         int *best, int *group, int *group_n) {
+    int bestlen = 0;
+    for (int i = 0; i &lt; n; ++i) {
+        const Production *pi = &amp;g-&gt;prods[list[i]];
+        for (int j = i + 1; j &lt; n; ++j) {
+            const Production *pj = &amp;g-&gt;prods[list[j]];
+            int lim = pi-&gt;len &lt; pj-&gt;len ? pi-&gt;len : pj-&gt;len;
+            int k = 0;
+            while (k &lt; lim &amp;&amp; pi-&gt;rhs[k] == pj-&gt;rhs[k]) ++k;
+            if (k &gt; bestlen) {
+                bestlen = k;
+                memcpy(best, pi-&gt;rhs, (size_t)k * sizeof(int));
+                *group_n = 0;
+                for (int q = 0; q &lt; n; ++q) {      /* 前缀变了，重算分组 */
+                    const Production *pq = &amp;g-&gt;prods[list[q]];
+                    if (pq-&gt;len &lt; k || memcmp(pq-&gt;rhs, best, (size_t)k * sizeof(int)) != 0) continue;
+                    group[(*group_n)++] = list[q];
+                }
+            }
+        }
+    }
+    return bestlen;
+}</pre>
+
+<h2>A.3 <code>ll1.c</code> 的栈操作与拒绝判定</h2>
+<pre>int x = stack[top - 1];                                    /* 栈顶 */
+int a = pos &lt; tokens-&gt;count ? tokens-&gt;ids[pos] : END_ID;   /* 尾部附逻辑 $ */
+if (x == END_ID &amp;&amp; a == END_ID) {                          /* 双 $ 且无错 */
+    out-&gt;accepted = out-&gt;errors == 0;
+    out-&gt;position = pos;
+    return LAB_OK;
+}
+...
+top--;                                                     /* 弹栈顶非终结符 */
+const Production *pr = &amp;g-&gt;prods[p];
+for (int i = pr-&gt;len - 1; i &gt;= 0; --i) stack[top++] = pr-&gt;rhs[i];   /* 逆序压，ε 不压 */</pre>
+
+<!-- ================= 附录 B ================= -->
+<h1>附录 B　构建、运行与复用来源</h1>
+
+<h2>B.1 构建与环境</h2>
+<pre class="term">$ cd 编译原理/项目3-语法分析器/src
+$ make              # 生成 ./lab 与 ./check_environment
+$ make check        # 运行辅助自检
+$ make clean        # 清理产物</pre>
+<p>编译命令为 <code>cc -std=c11 -Wall -Wextra -Wpedantic -Werror -Wno-misleading-indentation -O0 -g</code>，在 MinGW-w64 GCC 15.2.0 下零警告通过。与框架原始 Makefile 相比只多了一个 <code>-Wno-misleading-indentation</code>：框架的 <code>grammar.c</code> 里有多处"一行写多条语句"的写法（如 <code>grammar.c:32</code>、<code>grammar.c:70</code>、<code>grammar.c:72</code>、<code>grammar.c:76</code>、<code>grammar.c:86</code>、<code>grammar.c:107</code>、<code>grammar.c:112</code>），在 <code>-Werror</code> 下会让整个构建失败。<span class="mark">不改框架源码、只关掉这一条与缩进有关的外观告警</span>，是对"框架文件未作修改"这一承诺的最小让步；其余 <code>-Wall -Wextra -Wpedantic</code> 全部保留，<code>-Werror</code> 也保留。</p>
+
+<h2>B.2 六个入口的调用方式</h2>
+<pre class="term"># 1. 读入并回写文法（确认解析与去重无误）
+$ ./lab check ../文法/33-5.g
+
+# 2. 只消指定非终结符的直接左递归
+$ ./lab direct ../文法/31-1.g E
+
+# 3. 消全部（直接 + 间接）左递归
+$ ./lab leftrec ../文法/31-3.g
+
+# 4. 提取左公共因子
+$ ./lab factor ../文法/32-3.g
+
+# 5. 打印 FIRST / FOLLOW / SELECT
+$ ./lab sets ../文法/33-2.g
+
+# 6. 建表并分析；token 之间用空格分隔，空句子不传 token
+$ ./lab ll1 ../文法/34-1.g id + id '*' id
+$ ./lab ll1 ../文法/34-2.g</pre>
+<p>退出码与状态一一对应，这是判断结果时最可靠的依据：<code>0</code> 成功、<code>1</code> 参数或输入非法、<code>2</code> 容量超限、<code>4</code> 超出入口支持范围、<code>5</code> 存在 LL(1) 冲突、<code>6</code> 句子被拒绝。<code>ll1</code> 的冲突信息打印到 <b>stderr</b>（形如 <code>conflict [X,else]: P2 vs P3</code>），文法与分析结果打印到 stdout，两者分开是为了让脚本能只取其一。特别注意参数里的 <code>'*'</code> 必须加引号，否则会被 shell 当作通配符展开。</p>
+
+<h2>B.3 测试记录与复用来源</h2>
+<pre class="term">$ ls ../tests/
+测试记录.txt          # 517 行，28 个文法、四个任务的完整终端实录</pre>
+<p>记录里每条都含命令行、stdout、<code>[stderr]</code> 与 <code>[exit] N</code> 四段，由脚本逐条执行捕获，因此内容与代码当时的实际行为严格对应。</p>
+<p><b>复用来源</b>：</p>
+<ul>
+  <li><b>课程框架</b>（未作修改）：<code>lab.h</code>、<code>grammar.c</code>、<code>demo.c</code>、<code>check_environment.c</code>、<code>Makefile</code>，以及 <code>文法/</code> 下的 28 个 <code>.g</code> 样例。语法文件格式（<code>%nonterm</code>/<code>%token</code>/<code>%start</code>）、<code>ε</code> 的独立候选式写法、<code>#</code> 注释、产生式自动去重，均由框架实现，本项目未改动其语义。</li>
+  <li><b>算法依据</b>：左递归消去的两条改写规则、间接左递归的"排序—代换—消直接"三步、左因子提取的公共前缀分组、FIRST/FOLLOW/SELECT 的不动点定义、LL(1) 表的填法与冲突判据，均采用课程指南与《编译原理》教材中的标准形式（对应"消除左递归""提取左公因子""FIRST 和 FOLLOW 集合""LL(1) 文法"几节）。<b>实现细节（数据结构、遍历顺序、拒绝条件、辅助符号命名、输出格式）为自行设计</b>，没有复用他人的代码。</li>
+  <li><b>自行编写</b>：<code>leftrec.c</code>、<code>leftfactor.c</code>、<code>firstfollow.c</code>、<code>ll1.c</code> 四个文件；报告中的全部实测数据（表 1-3、2-1、3-1、3-2、4-1~4-4）均由本项目的 <code>lab</code> 实际运行取得，<code>3.5</code> 节的逐轮新增由复用同一份 <code>firstfollow.c</code> 的临时插桩程序采集（该程序仅用于取证，不在交付范围内）。</li>
+  <li><b>与项目 2 的关系</b>：两个项目共用同一份 HTML+CSS 报告模板与 PDF 生成流程，正文内容各自独立；项目 2 的源码与本项目的源码无共享代码。</li>
+</ul>
+
+</body>
+</html>

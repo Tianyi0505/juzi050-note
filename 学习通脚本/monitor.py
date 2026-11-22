@@ -18,11 +18,10 @@
 核心策略（按你的要求）：
   1. 主用 getNewNotices（只取游标之后的新通知，最轻量）。
   2. 当 getNewNotices 取不到新规（返回纯游标/空数组/解析失败）时，回退到完整列表 getNoticeList。
-  3. 用「上一次的最新值」（最近一次见到的最大 insertTime，毫秒）做缓存：
-     - 首次运行只缓存该最新值、不打开任何历史通知；
-     - 之后每轮：完整列表兜底时，只打开 insertTime 严格大于缓存最新值的项（即“只打开更新的链接”）；
-     - 每轮结束把缓存最新值推进到本轮见到的最大 insertTime。
-  4. uuid 去重（seen.json）作为兜底，防止同一通知被重复打开。
+  3. 首次成功快照仅缓存历史基线；失败不初始化，空收件箱也可建立基线。
+     基线后的通知按 uuid 去重，不因同毫秒、延迟送达或单轮执行限额而丢弃。
+  4. 考试先全部登记到 state.json 的 exam_tasks，再与通知游标原子写盘；重启后继续检查。
+     入场前先持久记录 entering；请求超时或崩溃留下的不确定状态不自动重发。
 
 会话维护（自动登录）：
   - 私密凭据（account / password / cookie）与个人信息统一放在「个人任务/.env」，不进 config.json，避免提交泄露。
@@ -41,8 +40,28 @@
     POST 一次页面自带的保存接口 /mooc-ans/work/addStudentWorkNewWeb?...&saveStatus=1。
   - 等价于「在页面上每分钟自动点一次保存」，用于维持作答会话、防止答题记录被判超时。
   - 答案按页面当前渲染值原样回传（keepalive_carry_answers=false 则只发表单结构、不带答案）。
-  - 考试类（exam）不保活；任务落盘到 keepalive.json，进程重启后自动恢复。
+  - 任务落盘到 keepalive.json，进程重启后自动恢复。
   - 停止条件：后端提示已提交/已结束/已截止、连续失败 keepalive_max_fail 次、或超过 keepalive_max_hours。
+
+考试自动保存（exam_keepalive，与上面的作业保活是两条独立链路）：
+  - 考试页的保存由页面自己的 JS 完成，接口随版本变化，所以这里不猜接口：
+    通过本机 Chrome 的 CDP 调试端口，在真实作答页里找到并点击页面自带的
+    「保存/暂存/保存答案/保存进度」按钮，每 exam_keepalive_interval 秒一次。
+  - 只触发页面已有的保存，不读取答案、不填写、不修改输入框，并显式排除交卷类按钮。
+  - 只认同 examId/courseId/classId 三个 id 都对得上的标签，避免点到别的考试。
+  - 前提：带 --remote-debugging-port=9222 的 Chrome 开着，且那里面开着这场考试的作答页。
+  - 考试入场仍然只做「校验 + 打开官方答题地址」，不自动答题、不保存、不交卷。
+
+
+考试自动校验与入场：
+  - config.exam_auto_enter 开启后，新考试先持久排队；早于窗口不请求考试附件入口。
+  - 仅从通知详情正文的明确「开始时间/结束时间」取时间，不拿发布时间或考试时长猜截止。
+    无时区时间按 UTC+8；已开始且 0 < 剩余秒数 < 3600 才执行，恰好60分钟仍等待。
+    exam_entry_window_minutes 可缩小窗口，但不能放宽60分钟上限；滑块后重新读取详情复查。
+  - 复用原始取图→check→examcheck 链；仅使用官方响应给出的安全下一跳，不猜开始/重考接口。
+    examcheck=true 记为 checked，打开官方答题地址记为 dispatched，均不伪称已确认可作答。
+    若只返回通过、没有下一跳，仅打开说明页并停止重复请求；不自动答题、保存或交卷。
+  - --dry-run 不入场、不执行滑块、不消费本地通知游标；--new-once 也只预览。
 
 滑块验证码 + 显式 examcheck 请求：
   - 独立自检：--captcha-check [--captcha-count N]，只请求验证码服务，不访问考试或账户接口。
@@ -60,17 +79,17 @@
   - 视觉凭据由环境加载，不写 config.json：VISION_API_KEY（或 DEEPSEEK_API_KEY）；
     默认 https://api.deepseek.com + deepseek-flash；可用 VISION_BASE_URL / VISION_MODEL 覆盖。
     --vision-check 仅验证视觉接口和合成图片，不能证明真实验证码通过。
-  - 旧命令 --exam-submit 保留兼容，只显式调用、不参与监控；它会访问考试页及 examcheck，
+  - 旧命令 --exam-submit 保留为手动调试入口，不走自动队列/60分钟门槛；它会访问考试页及 examcheck，
     根据需要验证滑块并传回服务端 validate。examcheck 的最终业务语义未核实，
     status=true 只报告该接口通过，绝不据此宣称已交卷；过期/结束立即停止。
     不要为测试验证码而运行此命令。
 
 用法：
-  python monitor.py                # 持续监控，发现新作业自动打开（含自动登录兜底 + 作业保活）
+  python monitor.py                # 持续监控；作业自动打开，考试按配置排队、在不足60分钟窗口执行
   python monitor.py --new-once     # 查一次新通知并列出（不循环、不打开；取不到新规时预览列表里更新的项）
   python monitor.py --once         # （调试）查完整列表并列出所有匹配项（不循环、不打开）
-  python monitor.py --dry-run      # 循环监控但不真正打开浏览器（仅打印将打开的链接）
-  python monitor.py --seed         # 重置状态：清空游标/最新值/已见，下次运行只缓存、不打开旧通知
+  python monitor.py --dry-run      # 仅预览；不打开入口、不执行滑块、不消费本地通知进度
+  python monitor.py --seed         # 重置通知基线但保留已接受的考试队列，下次不补开历史通知
   python monitor.py --login        # 立即用 account/password 手动触发一次登录，刷新 cookie 并退出
   python monitor.py --check        # 健康检查：输出 HEALTHY / UNHEALTHY（含原因），并以退出码 0/1 表示；供看门狗调用
   python monitor.py --stop         # 按 PID 文件结束旧实例（看门狗重启前调用，避免多开）
@@ -92,6 +111,7 @@ import os
 import sys
 import re
 import json
+import copy
 import time
 import signal
 import base64
@@ -106,12 +126,13 @@ import webbrowser
 import urllib.request
 import urllib.error
 import urllib.parse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from html import unescape
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 SEEN_PATH = os.path.join(BASE_DIR, "seen.json")
-STATE_PATH = os.path.join(BASE_DIR, "state.json")      # {cursor, latest_time, latest_uuid}
+STATE_PATH = os.path.join(BASE_DIR, "state.json")      # 通知基线/游标 + 持久考试队列 exam_tasks
 CURSOR_PATH = os.path.join(BASE_DIR, "cursor.json")    # 仅用于首次迁移
 MONITOR_LOG_PATH = os.path.join(BASE_DIR, "monitor.log")
 COOKIES_JSON_PATH = os.path.join(BASE_DIR, "cookies.json")  # 自动登录后的最新 cookie
@@ -186,7 +207,16 @@ DEFAULTS = {
     "keepalive_max_hours": 12,         # 单个作业最多保活多久（小时），到期自动停止
     "keepalive_max_fail": 5,           # 连续失败这么多次就停止并告警
     "keepalive_carry_answers": True,   # True=把页面里已保存的答案原样回传；False=只发表单结构
-    # ---- 考试交卷 + 滑块验证码（详见 exam_submit / captcha_solve）----
+    # ---- 考试自动入场：仅已开始且 0 < 距截止 < 窗口时验证并进入 ----
+    "exam_auto_enter": False,          # 必须显式开启；config.json 已按当前需求开启
+    "exam_entry_window_minutes": 60,    # 严格小于，不含恰好 60 分钟和已截止
+    # ---- 考试自动保存：通过 CDP 在真实 Chrome 里点击页面自带的“保存”，不猜测接口 ----
+    "exam_keepalive_enabled": False,   # 必须显式开启；依赖下方 CDP 地址可连通
+    "exam_keepalive_interval": 60,     # 秒；与页面自动保存同频，避免请求过密
+    "exam_keepalive_max_hours": 6,     # 单场考试最多保活多久（小时）
+    "exam_keepalive_max_fail": 3,      # 连续失败这么多次就停止并告警
+    "exam_cdp_url": "http://127.0.0.1:9222",  # 带 --remote-debugging-port 的本机 Chrome
+    # ---- 滑块验证码（详见 captcha_solve）----
     "captcha_version": "1.1.22",
     "captcha_dir": "captcha",      # 验证码图片落盘目录（相对脚本目录）
     "captcha_scale": 1.0,          # 非标准主题的额外位移比例；标准 320px 主题保持 1，不影响手动 x
@@ -670,7 +700,7 @@ def load_config(require_auth=True):
     return cfg
 
 
-def load_seen():
+def load_seen(persist_trim=True):
     if os.path.exists(SEEN_PATH):
         try:
             with open(SEEN_PATH, encoding="utf-8") as f:
@@ -679,10 +709,11 @@ def load_seen():
                 # dict 保留插入顺序，超限时可优先淘汰较早的 ID。
                 if len(uuids) > SEEN_KEEP:
                     uuids = uuids[-SEEN_KEEP:]
-                    _save_json(SEEN_PATH,
-                               {"uuids": uuids,
-                                "updated": datetime.now().isoformat(timespec="seconds")},
-                               "seen.json")
+                    if persist_trim:
+                        _save_json(SEEN_PATH,
+                                   {"uuids": uuids,
+                                    "updated": datetime.now().isoformat(timespec="seconds")},
+                                   "seen.json")
                 return dict.fromkeys(uuids, None)
         except Exception:
             pass
@@ -698,7 +729,7 @@ def save_seen(seen):
 
 
 def load_state():
-    """state: {cursor, latest_time, latest_uuid}。首次从旧 cursor.json 迁移 cursor。"""
+    """加载通知进度和 exam_tasks；兼容旧 state.json 与 cursor.json。"""
     if os.path.exists(STATE_PATH):
         try:
             st = json.load(open(STATE_PATH, encoding="utf-8"))
@@ -721,7 +752,16 @@ def load_state():
 def save_state(state):
     state = dict(state)
     state["updated"] = datetime.now().isoformat(timespec="seconds")
-    _save_json(STATE_PATH, state, "state.json")
+    return _save_json(STATE_PATH, state, "state.json")
+
+
+def _commit_monitor_state(state, candidate):
+    """原子写成功才更新内存；调用方应先深拷贝任务，避免失败时漏通知。"""
+    if not save_state(candidate):
+        return False
+    state.clear()
+    state.update(candidate)
+    return True
 
 
 _SEEN_GLOBAL = set()
@@ -763,8 +803,17 @@ def _post_meta(url, body, cfg):
 
 
 def safe_fetch(url, body, cfg):
-    """带自动登录重试的 API 请求。返回 parsed_dict。"""
+    """带自动登录重试的 API 请求；预览只使用现有会话，不登录或持久化。"""
     global _JAR
+    if cfg.get("_read_only"):
+        if not _JAR:
+            log_idle("预览缺少现有会话，不自动登录；请先单独刷新会话。")
+            return {}
+        parsed, raw, status = _post_meta(url, body, cfg)
+        if is_session_invalid(parsed, raw, status):
+            log_idle("预览会话已失效，不自动登录或保存会话。")
+            return {}
+        return parsed
     # 0) 若完全没有 cookie，先尝试用账号密码自动登录
     if not _JAR:
         log("⚠️ 当前无 cookie，先尝试自动登录…")
@@ -900,6 +949,52 @@ def find_target_url(item, cfg):
     return None
 
 
+def _target_kind(item, url):
+    """明确的考试路径优先保护；其余保留附件类型（共同入口也可能是作业）。"""
+    parsed = urllib.parse.urlsplit(url)
+    query = urllib.parse.parse_qs(parsed.query)
+    if "/exam-ans/exam/" in parsed.path.lower() or query.get("workOrExam") == ["exam"]:
+        return "exam"
+    try:
+        attachments = item.get("attachment") or []
+        if isinstance(attachments, str):
+            attachments = json.loads(attachments)
+        for attachment in attachments:
+            web = attachment.get("att_web") or {}
+            if str(web.get("url") or "").strip() == url:
+                kind = str(web.get("examOrWork") or "").lower()
+                if kind in ("work", "exam"):
+                    return kind
+    except (ValueError, TypeError, AttributeError):
+        pass
+    path = urllib.parse.urlsplit(url).path.lower()
+    if "exam" in path:
+        return "exam"
+    return "work" if "/work/" in path else "other"
+
+
+def _exam_target_identity(item, url):
+    """通知附件显式考试 ID + 课程 + 班级，仅用于同场通知去重。"""
+    try:
+        attachments = item.get("attachment") or []
+        if isinstance(attachments, str):
+            attachments = json.loads(attachments)
+        for attachment in attachments:
+            web = attachment.get("att_web") or {}
+            if str(web.get("url") or "").strip() == url:
+                identity = [web.get("examOrWorkId"), web.get("courseId"),
+                            web.get("clazzId") or web.get("classId")]
+                if all(v is not None and str(v).strip() for v in identity):
+                    return [str(v) for v in identity]
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        identity = [query.get(k, [""])[0] for k in ("examId", "courseId", "classId")]
+        if all(identity):
+            return identity
+    except (ValueError, TypeError, AttributeError):
+        pass
+    return []
+
+
 def match_keyword(item, kw):
     if not kw:
         return True
@@ -909,7 +1004,7 @@ def match_keyword(item, kw):
 
 
 def collect_targets(notices, cfg):
-    """从“通知数组”中提取匹配目标，返回 [{"sid","title","url","time"}, ...]。"""
+    """提取通知类型、入口与去重身份；time 为发布时间，绝非考试截止时间。"""
     if not isinstance(notices, list):
         return []
     out = []
@@ -923,10 +1018,13 @@ def collect_targets(notices, cfg):
             continue
         if not match_keyword(it, cfg.get("check_keyword", "")):
             continue
-        out.append({"sid": stable_id(it),
-                    "title": it.get("title", ""),
-                    "url": url,
-                    "time": parse_time(it.get("insertTime"))})
+        target = {"sid": stable_id(it), "title": it.get("title", ""),
+                  "url": url, "time": parse_time(it.get("insertTime")),
+                  "kind": _target_kind(it, url)}
+        if target["kind"] == "exam":
+            target["notice_id"] = it.get("uuid") or it.get("idCode") or ""
+            target["exam_identity"] = _exam_target_identity(it, url)
+        out.append(target)
     return out
 
 
@@ -969,9 +1067,7 @@ def get_notice_list(data):
 def do_new_once(cfg):
     state = load_state()
     resp = fetch_new(state.get("cursor"), cfg)
-    notices, new_cursor = parse_new(resp)
-    if new_cursor:
-        save_state({**state, "cursor": new_cursor})
+    notices, _ = parse_new(resp)
     log(f"getNewNotices 返回 {len(notices)} 条通知")
     ts = collect_targets(notices, cfg)
     if not ts:
@@ -1021,9 +1117,12 @@ def do_login_cmd(cfg):
 
 
 def do_seed(cfg):
-    save_state({"cursor": None, "latest_time": None, "latest_uuid": None})
+    tasks = load_state().get("exam_tasks") or {}
+    if not save_state({"cursor": None, "latest_time": None, "latest_uuid": None,
+                       "initialized": False, "exam_tasks": tasks}):
+        return
     save_seen(set())
-    log("已重置状态：游标/最新值/已见集合均已清空。下次运行会先缓存最新值，不打开历史通知。")
+    log("已重置通知基线；已接受的考试队列保留。下次运行不补开历史通知，待入场任务继续检查。")
 
 
 def do_keepalive_cmd(cfg, url):
@@ -1438,17 +1537,40 @@ def _is_exam_url(url):
         return False
 
 
+class _ExamEntryRedirect(ValueError):
+    """保留官方下一跳供浏览器打开；HTTP 预检本身不跟到可能计时的页面。"""
+    def __init__(self, target):
+        super().__init__("已阻止自动跟随非说明页跳转。")
+        self.target = target
+
+
 class _ExamRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def __init__(self, allowed_paths=None):
+        super().__init__()
+        self.allowed_paths = allowed_paths
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not _is_exam_url(newurl):
             raise ValueError("考试页跳转到不受支持的地址，已阻止转发 Cookie；请检查链接或刷新登录。")
+        if self.allowed_paths is not None:
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(newurl).query, keep_blank_values=True)
+            if any(key.lower() in ("reset", "retest") for key in query):
+                raise ValueError("自动入场不允许重考/重置参数。")
+            if urllib.parse.urlsplit(newurl).path not in self.allowed_paths:
+                raise _ExamEntryRedirect(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _http_get(url, referer="", timeout=20):
-    """GET 考试文本并更新 _JAR；初始目标与每次重定向都限制在考试主机。"""
+def _http_get(url, referer="", timeout=20, allowed_paths=None):
+    """GET 考试文本；预检还须限制路径，避免跟随跳转而意外开始计时。"""
     if not _is_exam_url(url):
         raise ValueError("仅支持 HTTPS 学习通考试主机，未发送账户 Cookie。")
+    if allowed_paths is not None:
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query, keep_blank_values=True)
+        if any(key.lower() in ("reset", "retest") for key in query):
+            raise ValueError("自动入场不允许重考/重置参数，未发送请求。")
+        if urllib.parse.urlsplit(url).path not in allowed_paths:
+            raise ValueError("只读预检只允许考试说明页，未发送请求。")
     _strip_proxy()
     req = urllib.request.Request(url, method="GET")
     req.add_header("User-Agent", HEADERS["User-Agent"])
@@ -1457,7 +1579,7 @@ def _http_get(url, referer="", timeout=20):
     req.add_header("Cookie", jar_to_header(_JAR))
     if referer:
         req.add_header("Referer", referer)
-    r = urllib.request.build_opener(_ExamRedirectHandler()).open(req, timeout=timeout)
+    r = urllib.request.build_opener(_ExamRedirectHandler(allowed_paths)).open(req, timeout=timeout)
     raw = r.read().decode("utf-8", "ignore")
     update_jar_from_response(_JAR, r)
     return raw, r.geturl()
@@ -1969,7 +2091,7 @@ def _probe_png(width=80, height=40):
             + chunk(b"IDAT", zlib.compress(bytes(raw))) + chunk(b"IEND", b""))
 
 
-def captcha_solve(captcha, biz_url, cfg):
+def captcha_solve(captcha, biz_url, cfg, can_verify=None):
     """独立完成 slide 验证，返回服务端实际签发的完整 validate；失败返回空串。
 
     只需 captchaId。先取服务器时间，按官方前端派生全新取图参数；失败重取挑战，
@@ -1988,8 +2110,12 @@ def captcha_solve(captcha, biz_url, cfg):
     for attempt in range(1, max_try + 1):
         if attempt > 1:
             time.sleep(0.8)
+        if can_verify is not None and not can_verify():
+            return ""
         try:
             conf, _ = _captcha_call("get/conf", {"captchaId": cap_id}, referer, version)
+            if can_verify is not None and not can_verify():
+                return ""
             params = _captcha_parameters(cap_id, conf["t"], typ)
             data, _ = _captcha_call("get/verification/image", dict(params, referer=referer),
                                     referer, version)
@@ -2033,6 +2159,9 @@ def captcha_solve(captcha, biz_url, cfg):
             if type(x) is not int or not 0 <= x <= max_x:
                 log(f"⚠️ 未能得到有效滑块位移（第 {attempt}/{max_try} 次），重取新挑战。")
                 continue
+            if can_verify is not None and not can_verify():
+                log("⏳ 滑块识别期间入场窗口已关闭，停止提交验证码。")
+                return ""
             log(f"🧩 滑块 x={x}（{source}，第 {attempt}/{max_try} 次）")
             res, _ = _captcha_call("check/verification/result", {
                 "captchaId": cap_id, "type": typ, "token": challenge_token,
@@ -2050,7 +2179,7 @@ def captcha_solve(captcha, biz_url, cfg):
 
 
 def _exam_meta_from_page(html, url):
-    """从考试页隐藏域（缺省回落到 URL query）取交卷需要的参数。"""
+    """从考试页隐藏域（缺省回落到 URL query）取 examcheck 需要的参数。"""
     q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
 
     def pick(*names):
@@ -2089,11 +2218,18 @@ def _exam_check_url(meta, biz_url, captchavalidate=""):
     })
 
 
-def exam_submit(exam_url, cfg, x_override=None):
-    """兼容旧命令：请求 examcheck 并按需验证；返回该接口是否通过。
+def exam_submit(exam_url, cfg, x_override=None, can_enter=None, on_result=None):
+    """沿用旧名称，执行用户确认的取图/check/examcheck链，不交卷。
 
-    业务语义未核实，不代表最终交卷。仅显式调用，不能用于验证码自检或监控循环。
+    自动流程必须先持久化任务，并传入每一步的时间门槛；checked不等于已进入答题页。
     """
+    def report(kind, **extra):
+        if on_result is not None:
+            on_result(dict(kind=kind, **extra))
+
+    if can_enter is not None and not can_enter():
+        report("window_closed")
+        return False
     if not exam_url:
         log("用法：python monitor.py --exam-submit <考试页URL> [--exam-x <滑块x>]")
         return False
@@ -2101,19 +2237,33 @@ def exam_submit(exam_url, cfg, x_override=None):
         cfg = dict(cfg, captcha_x=x_override)
     log("开始请求 examcheck（该接口通过不代表最终交卷）。")
     try:
+        options = {"allowed_paths": _EXAM_ENTRY_PAGE_PATHS} if can_enter is not None else {}
         html, final_url = _http_get(
-            exam_url, referer="https://notice.chaoxing.com/pc/notice/myNotice")
+            exam_url, referer="https://notice.chaoxing.com/pc/notice/myNotice", **options)
+    except _ExamEntryRedirect as exc:
+        report("redirect", url=exc.target)
+        return can_enter is not None
     except Exception as e:
-        log(f"⚠️ 打开考试页失败：{type(e).__name__}: {e}")
+        report("uncertain")
+        log(f"⚠️ 打开考试页失败：{type(e).__name__}")
         return False
     if "passport" in final_url:
         log("⚠️ 打开考试页被跳到登录页：先跑 python monitor.py --login 刷新会话。")
         return False
     already = "/exam/test/look" in final_url
     if already:
+        if can_enter is not None:
+            report("record")
+            log("ℹ️ 官方已返回答题记录页，自动流程不再重复开始。")
+            return True
         log("ℹ️ 已跳到答题记录页（/exam/test/look），继续查询服务端状态，不据此判定已提交。")
 
     meta = _exam_meta_from_page(html, final_url)
+    expected = cfg.get("_exam_identity")
+    if can_enter is not None and expected and [meta.get(k) for k in ("examId", "courseId", "classId")] != list(expected):
+        report("rejected")
+        log("⚠️ 返回页面的考试身份与通知不一致，停止入场。")
+        return False
     miss = [k for k in ("examId", "courseId", "classId", "cpi", "answerId") if not meta.get(k)]
     if miss:
         log(f"⚠️ 考试页缺少参数 {miss}：可能还没点“开始考试”生成 answerId，或页面结构变了。")
@@ -2127,10 +2277,18 @@ def exam_submit(exam_url, cfg, x_override=None):
     for attempt in range(max_try + 1):
         # 初始请求 + 每个成功凭证对应的一次最终请求；最后一次凭证也必须真正发出。
         if attempt == 0 or validate:
+            if can_enter is not None and not can_enter(refresh=bool(attempt)):
+                report("window_closed")
+                return False
             url = _exam_check_url(meta, final_url, validate)
             try:
-                raw, _ = _http_get(url, referer=final_url)
+                options = {"allowed_paths": {EXAM_CHECK_PATH}} if can_enter is not None else {}
+                raw, _ = _http_get(url, referer=final_url, **options)
+            except _ExamEntryRedirect as exc:
+                report("redirect", url=exc.target, meta=meta)
+                return True
             except Exception as e:
+                report("uncertain")
                 log(f"⚠️ examcheck 请求失败：{type(e).__name__}")
                 return False
             data = _jsonp(raw)
@@ -2141,26 +2299,642 @@ def exam_submit(exam_url, cfg, x_override=None):
         kind = _exam_result_tag(data)
         msg = str(data.get("msg") or data.get("message") or "").strip()
         if kind == "ok":
-            log("✅ examcheck 校验通过（不据此宣称最终交卷成功）。")
+            report("checked", data=data, page_url=final_url, meta=meta)
+            log("✅ examcheck 校验通过（不据此宣称已进入答题页或最终交卷成功）。")
             return True
         if kind == "done":
+            report("done")
             log("✅ 服务端明确提示已提交，无需重复操作。")
             return True
         if kind == "over":
+            report("not_started" if "未开始" in msg else "expired")
             log(f"⏰ {msg or '考试已过期/已结束'}（停止请求）。")
             return False
         if kind != "captcha":
+            report("rejected")
             log("❌ examcheck 未通过，且未要求滑块验证。")
             return False
         if attempt == max_try:
             break
+        if can_enter is not None and not can_enter():
+            report("window_closed")
+            return False
         log(f"🧩 examcheck 需要滑块验证（第 {attempt + 1}/{max_try} 次）")
         context = data.get("captcha") or data.get("data") or data
         cap_id = context.get("captchaId") if isinstance(context, dict) else None
         captcha = {"captchaId": cap_id or EXAM_CAPTCHA_ID, "type": "slide"}
-        validate = captcha_solve(captcha, final_url, dict(cfg, captcha_max_try=1))
+        options = {"can_verify": can_enter} if can_enter is not None else {}
+        validate = captcha_solve(captcha, final_url, dict(cfg, captcha_max_try=1), **options)
+    report("retry")
     log("⚠️ 验证码重试次数用尽，examcheck 仍未通过。")
     return False
+
+
+# --------------------------------------------------------------------------
+# 考试时间与待入场队列（通知发布时间绝不参与入场判断）
+# --------------------------------------------------------------------------
+_EXAM_TZ = timezone(timedelta(hours=8))
+_EXAM_NOTES_PATH = "/exam-ans/exam/test/examcode/examnotes"
+_EXAM_ENTRY_PAGE_PATHS = frozenset({
+    _EXAM_NOTES_PATH, "/examApi/intoexamorwork", "/exam-ans/exam/test/look",
+})
+_EXAM_ANSWER_PATHS = frozenset({
+    "/exam-ans/exam/test/reVersionTestStartNew", "/exam-ans/exam/test",
+})
+
+
+def _exam_timestamp(value):
+    """考试时间统一为 epoch 秒；无时区的完整日期按学习通 UTC+8 解释。"""
+    if value is None or isinstance(value, bool):
+        return None
+    text = str(value).strip()
+    try:
+        number = float(text)
+    except ValueError:
+        number = None
+    if number is not None:
+        if not math.isfinite(number):
+            return None
+        if 1_000_000_000 <= number < 10_000_000_000:
+            return number
+        if 1_000_000_000_000 <= number < 10_000_000_000_000:
+            return number / 1000
+        return None  # 不把考试时长、0 或任意小整数当成日期
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if "T" not in text and " " not in text:
+            return None  # 日期缺少时分，不猜测截止到当天零点
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=_EXAM_TZ)
+        return dt.timestamp()
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+_RANGE_DATE = r"(?:(\d{4})-)?(\d{1,2})-(\d{1,2})\s+(\d{1,2}:\d{2}(?::\d{2})?)"
+_RANGE_SEP = r"\s*(?:至|到|-|~|—)\s*"
+# 两段日期时间，中间用 至/到/- 连接，整串必须完全匹配。
+_RANGE_PATTERN = (
+    r"(?:(\d{4})-)?(\d{1,2})-(\d{1,2})\s+(\d{1,2}:\d{2}(?::\d{2})?)" + _RANGE_SEP +
+    r"(?:(\d{4})-)?(\d{1,2})-(\d{1,2})\s+(\d{1,2}:\d{2}(?::\d{2})?)"
+)
+# 在正文里定位“考试时间：<两段日期时间>”，只捕获区间本身。
+_RANGE_SEARCH = (
+    r"(?:考试时间|作答时间|测试时间|考试日期)\s*:\s*(" +
+    r"(?:\d{4}-)?\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2}(?::\d{2})?" + _RANGE_SEP +
+    r"(?:\d{4}-)?\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2}(?::\d{2})?)"
+)
+
+
+def _notice_range_window(value, sent):
+    """解析「考试时间：...」区间，返回 (start, end)，解析不出返回 (None, None)。
+    支持两类写法：
+      - "2026-11-20 09:03:20 至 2026-11-20 09:35:23"（完整日期，可省略秒）
+      - "11-20 09:03:20 至 11-20 09:35:23"（学习通实际下发的写法，只有月-日）
+    月-日写法的年份取自通知发送时间（sent，UTC+8）；若按发送年份解析出的开始时间
+    比发送时间早 1 天以上，视为跨年（12 月底通知 1 月的考试）。
+    """
+    text = " ".join(str(value or "").split())
+    match = re.fullmatch(
+        _RANGE_PATTERN,
+        text,
+    )
+    if not match:
+        return None, None
+    left_year, lm, ld, left_clock, right_year, rm, rd, right_clock = match.groups()
+    if bool(left_year) != bool(right_year):
+        return None, None
+
+    def _stamp(year, month, day, clock):
+        digits = clock.split(":")
+        if len(digits) == 2:
+            digits.append("00")
+        try:
+            moment = datetime(year, month, day, *(int(part) for part in digits),
+                              tzinfo=_EXAM_TZ)
+        except ValueError:
+            return None
+        return moment.timestamp()
+
+    if left_year:
+        start = _stamp(int(left_year), int(lm), int(ld), left_clock)
+        end = _stamp(int(right_year), int(rm), int(rd), right_clock)
+    else:
+        year = datetime.fromtimestamp(sent, _EXAM_TZ).year if sent is not None else None
+        if year is None:
+            return None, None
+        start = _stamp(year, int(lm), int(ld), left_clock)
+        end = _stamp(year, int(rm), int(rd), right_clock)
+        if start is None or end is None:
+            return None, None
+        if start < sent - 86400:  # 跨年：通知在 12 月底发出，考试在次年
+            start = _stamp(year + 1, int(lm), int(ld), left_clock)
+            end = _stamp(year + 1, int(rm), int(rd), right_clock)
+    if start is None or end is None or start >= end:
+        return None, None
+    return start, end
+
+
+def _exam_notice_window(detail):
+    """从通知详情正文的明确标签取起止时间，不取发布时间、附件时间或时长。"""
+    if not isinstance(detail, dict) or detail.get("status") is False:
+        return None, None
+    if isinstance(detail.get("msg"), dict):
+        if detail.get("status") is not True:
+            return None, None
+        detail = detail["msg"]
+    starts, ends, anchors = set(), set(), set()
+    date_pattern = r"(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)(?![\d:])"
+    for field in ("content", "rtf_content"):
+        text = unescape(str(detail.get(field) or "")).replace("：", ":")
+        text = re.sub(r"<[^>]+>", " ", text)
+        for labels, values in (("开始时间|开考时间", starts), ("结束时间|截止时间", ends)):
+            for match in re.finditer(r"(?:" + labels + r")\s*:\s*" + date_pattern, text):
+                value = _exam_timestamp(" ".join(match.group(1).split()))
+                if value is None:
+                    return None, None
+                values.add(value)
+        # 实际下发的是「考试时间：11-20 09:03:20 至 11-20 09:35:23」这种区间写法。
+        for match in re.finditer(_RANGE_SEARCH, text):
+            anchors.add(" ".join(match.group(1).split()))
+    if len(anchors) > 1:
+        return None, None  # 正文出现多段互相矛盾的考试时间，不猜
+    if anchors:
+        if starts or ends:
+            return None, None  # 标签写法与区间写法混用，不猜
+        sent = _exam_timestamp(detail.get("sendTime") or detail.get("ftime"))
+        window = _notice_range_window(anchors.pop(), sent)
+        if window != (None, None):
+            return window
+    if len(starts) != 1 or len(ends) != 1:
+        return None, None
+    start, end = starts.pop(), ends.pop()
+    return (start, end) if start < end else (None, None)
+
+
+class _NoticeDetailRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # 详情接口不需要重定向；宁可等会话刷新，也不向登录页/外站转发 Cookie。
+        raise ValueError("通知详情发生重定向，已停止请求；请检查登录会话。")
+
+
+def _fetch_notice_detail(notice_id, cfg):
+    """只 GET 已接收到的通知详情，不跟随附件里的考试入口。"""
+    if not re.fullmatch(r"[\w$-]{1,160}", str(notice_id or "")):
+        return {}
+    sid = urllib.parse.quote(str(notice_id), safe="$-")
+    url = f"https://notice.chaoxing.com/pc/notice/{sid}/getNoticeDetail?sendTag=0"
+    _strip_proxy()
+    req = urllib.request.Request(url, method="GET")
+    for key in ("User-Agent", "Accept", "Accept-Language", "X-Requested-With"):
+        if key in HEADERS:
+            req.add_header(key, HEADERS[key])
+    req.add_header("Cookie", jar_to_header(_JAR))
+    req.add_header("Referer", f"https://notice.chaoxing.com/pc/notice/{sid}/detail?noticeIframe=true")
+    with urllib.request.build_opener(_NoticeDetailRedirectHandler()).open(req, timeout=20) as response:
+        raw = response.read().decode("utf-8", "ignore")
+        update_jar_from_response(_JAR, response)
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return {}
+    if isinstance(data, dict) and data.get("status") is True and isinstance(data.get("msg"), dict):
+        return data["msg"]
+    return {}
+
+
+def _exam_window_state(start, end, now, window_minutes=60):
+    """严格窗口；比较原始秒数，不四舍五入分钟。未知时间一律不入场。"""
+    values = (start, end, now, window_minutes)
+    if any(v is None or isinstance(v, bool) for v in values):
+        return "unknown"
+    try:
+        start, end, now, minutes = map(float, values)
+    except (TypeError, ValueError):
+        return "unknown"
+    if not all(map(math.isfinite, (start, end, now, minutes, minutes * 60))):
+        return "unknown"
+    if start >= end or minutes <= 0:
+        return "unknown"
+    if end <= now:
+        return "expired"
+    if now < start:
+        return "not_started"
+    return "eligible" if end - now < min(minutes, 60) * 60 else "waiting"
+
+
+def _exam_task_key(url, sid=""):
+    """以考试身份去重，而不是以每条通知或含跟踪参数的 URL 去重。"""
+    try:
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        lower = {k.lower(): v for k, v in query.items()}
+        identity = [lower.get(k, [""])[0] for k in
+                    ("examid", "courseid", "classid", "cpi")]
+        if all(identity):
+            raw = json.dumps(identity, ensure_ascii=False, separators=(",", ":"))
+            return "exam:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    except (TypeError, ValueError, AttributeError):
+        pass
+    if sid:
+        return "notice:" + str(sid)
+    try:
+        parsed = urllib.parse.urlsplit(str(url))
+        canonical = urllib.parse.urlunsplit((
+            parsed.scheme.lower(), parsed.netloc.lower(), parsed.path,
+            urllib.parse.urlencode(sorted(urllib.parse.parse_qsl(parsed.query, keep_blank_values=True))), ""))
+    except ValueError:
+        canonical = str(url)
+    return "url:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _exam_safe_destination(url, base_url="", meta=None):
+    """仅使用官方响应给出的下一跳；不猜 enc、不构造额外开始/提交/重考接口。"""
+    if not isinstance(url, str) or not url.strip():
+        return ""
+    target = urllib.parse.urljoin(base_url, url.strip())
+    if not _is_exam_url(target):
+        return ""
+    parsed = urllib.parse.urlsplit(target)
+    if parsed.path not in _EXAM_ANSWER_PATHS | {_EXAM_NOTES_PATH}:
+        return ""
+    query = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+    if any(key.lower() in ("reset", "retest") for key in query):
+        return ""
+    bound_exam = False
+    for key, expected in (meta or {}).items():
+        aliases = {"examId": ("examId", "tId"), "answerId": ("answerId", "id"),
+                   "courseId": ("courseId",), "classId": ("classId",), "cpi": ("cpi",)}.get(key, ())
+        for alias in aliases:
+            if alias in query and expected:
+                if query[alias] != [str(expected)]:
+                    return ""
+                if key in ("examId", "answerId"):
+                    bound_exam = True
+    if parsed.path in _EXAM_ANSWER_PATHS and not bound_exam:
+        return ""  # 裸答题路径或无法对照的 id 不足以证明属于本场，不能自动打开。
+    return target
+
+
+def _exam_entry_flow(task, detail, cfg):
+    """只在持久化进入意图后执行已授权链；记录校验/打开，不伪称答题状态。"""
+    url = task.get("url", "")
+    if not _is_exam_url(url):
+        return {"phase": "terminal", "reason": "unsupported_exam_host"}
+    parsed = urllib.parse.urlsplit(url)
+    query = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+    if parsed.path not in (_EXAM_NOTES_PATH, "/examApi/intoexamorwork"):
+        return {"phase": "terminal", "reason": "unsupported_exam_entry"}
+    if any(key.lower() in ("reset", "retest") for key in query):
+        return {"phase": "terminal", "reason": "retest_not_allowed"}
+    if parsed.path == "/examApi/intoexamorwork" and query.get("workOrExam") != ["exam"]:
+        return {"phase": "terminal", "reason": "ambiguous_entry_type"}
+    context = dict(zip(("start", "end"), _exam_notice_window(detail)))
+
+    def can_enter(refresh=False):
+        if refresh:
+            try:
+                fresh = _fetch_notice_detail(task.get("notice_id") or task.get("sid"), cfg)
+                context["start"], context["end"] = _exam_notice_window(fresh)
+            except Exception:
+                return False
+        return _exam_window_state(context["start"], context["end"], time.time(),
+                                  cfg.get("exam_entry_window_minutes", 60)) == "eligible"
+
+    report = {}
+    identity = task.get("exam_identity") or _exam_target_identity(detail, url)
+    if identity:
+        for aliases, expected in zip((("examId", "taskrefId"), ("courseId",), ("classId",)), identity):
+            if any(alias in query and query[alias] != [str(expected)] for alias in aliases):
+                return {"phase": "terminal", "reason": "exam_identity_mismatch"}
+    call_cfg = dict(cfg, _exam_identity=identity)
+    if not can_enter():
+        return {"phase": "pending", "reason": "window_closed"}
+    exam_submit(url, call_cfg, can_enter=can_enter, on_result=report.update)
+    kind = report.get("kind")
+    if kind in ("done", "record", "expired"):
+        return {"phase": "terminal", "reason": kind}
+    if kind in ("window_closed", "not_started", "retry"):
+        return {"phase": "pending", "reason": kind}
+    if kind == "rejected":
+        return {"phase": "terminal", "reason": "service_rejected"}
+    if kind not in ("checked", "redirect"):
+        return {"phase": "uncertain", "reason": "request_uncertain"}
+    destination = ""
+    meta = dict(report.get("meta") or {})
+    if identity:
+        for key, value in zip(("examId", "courseId", "classId"), identity):
+            if meta.get(key) and str(meta[key]) != str(value):
+                return {"phase": "uncertain", "reason": "exam_identity_mismatch"}
+            meta[key] = str(value)
+    if kind == "redirect":
+        destination = _exam_safe_destination(report.get("url"), url, meta)
+    else:
+        data = report.get("data") or {}
+        payloads = [data]
+        if isinstance(data.get("data"), dict):
+            payloads.append(data["data"])
+        for payload in payloads:
+            for key in ("url", "redirectUrl", "startUrl"):
+                if payload.get(key):
+                    destination = _exam_safe_destination(payload[key], report.get("page_url", url), meta)
+                    if not destination:
+                        return {"phase": "checked", "reason": "unsafe_next_url"}
+                    break
+            if destination:
+                break
+        if not destination:
+            # 原始 curl 链以 examcheck 结束；仅重开说明页，不凭猜测补造开始接口。
+            destination = _exam_safe_destination(report.get("page_url"), url, meta)
+    if not destination:
+        return {"phase": "uncertain", "reason": "unknown_next_url"}
+    if not can_enter(refresh=True):
+        return {"phase": "checked" if kind == "checked" else "pending", "reason": "window_closed"}
+    if not webbrowser.open(destination):
+        log("⚠️ 考试校验请求已处理，但浏览器未能打开；不重复发送入场请求，请手动查看页面。")
+        return {"phase": "checked" if kind == "checked" else "uncertain", "reason": "browser_failed"}
+    is_answer_url = urllib.parse.urlsplit(destination).path in _EXAM_ANSWER_PATHS
+    if is_answer_url:
+        log("✅ 已打开官方返回的入场地址（不自动答题或交卷；实际答题状态以页面为准）。")
+    else:
+        log("✅ examcheck 已通过，已打开考试页面；尚未确认可作答状态，不重复请求。")
+    return {"phase": "dispatched" if is_answer_url else "checked", "reason": "browser_opened"}
+
+
+def _queue_exam_targets(tasks, targets):
+    """所有新考试先入队，不受单轮执行限额影响；重复通知不重置完成态。"""
+    result = copy.deepcopy(tasks)
+    known_urls = {_exam_task_key(task["url"]) for task in result.values() if task.get("url")}
+    for target in targets:
+        if target.get("kind") != "exam":
+            continue
+        url = target.get("url") or ""
+        url_key = _exam_task_key(url) if url else None
+        if url_key in known_urls:
+            continue
+        identity = target.get("exam_identity")
+        if identity and len(identity) == 3:
+            raw = json.dumps([str(v) for v in identity], separators=(",", ":"))
+            key = "notice-exam:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        else:
+            key = url_key or _exam_task_key("", target.get("sid", ""))
+        if key not in result:
+            result[key] = {k: copy.deepcopy(target.get(k, "")) for k in
+                           ("sid", "title", "url", "notice_id", "exam_identity")}
+            result[key].update(phase="pending", next_check=0)
+        if url_key:
+            known_urls.add(url_key)
+    return result
+
+
+_EXAM_RECOVERY_WARNED = set()
+_EXAM_UNKNOWN_REMIND_SEC = 600  # 考试时间一直解析不出时，每 10 分钟再提醒一次，避免静默卡死
+
+
+def _process_exam_tasks(state, cfg, dry_run=False):
+    """通知消失或进程重启后仍调度；有不确定入场记录时绝不盲目重发。"""
+    if dry_run or not cfg.get("exam_auto_enter"):
+        return
+    tasks = state.get("exam_tasks") or {}
+    now = time.time()
+    due = []
+    for key, task in tasks.items():
+        if task.get("phase") in ("entering", "uncertain"):
+            if key not in _EXAM_RECOVERY_WARNED:
+                log(f"⚠️ 考试「{task.get('title', '')}」上次入场结果不确定，已暂停重试，请核对官方页面。")
+                _EXAM_RECOVERY_WARNED.add(key)
+        elif task.get("phase") == "pending" and task.get("next_check", 0) <= now:
+            due.append((key, task))
+    due.sort(key=lambda pair: pair[1].get("next_check", 0))
+    limit = max(0, int(cfg.get("max_open_per_cycle", 5)))
+    for key, old_task in due[:limit]:
+        candidate = copy.deepcopy(state)
+        task = candidate["exam_tasks"][key]
+        try:
+            detail = _fetch_notice_detail(task.get("notice_id") or task.get("sid"), cfg)
+            start, end = _exam_notice_window(detail)
+        except Exception as exc:
+            detail, start, end = {}, None, None
+            log(f"⚠️ 考试通知详情读取失败：{type(exc).__name__}；保留待检查。")
+        now = time.time()
+        window = cfg.get("exam_entry_window_minutes", 60)
+        status = _exam_window_state(start, end, now, window)
+        task.update(start=start, end=end, reason=status, next_check=now + 60)
+        if status == "expired":
+            task["phase"] = "terminal"
+        elif status in ("waiting", "not_started"):
+            threshold = end - min(float(window), 60) * 60 + 0.001
+            eligible_at = max(start, threshold)
+            task["next_check"] = max(now + 0.001, min(now + 300, eligible_at))
+        elif status == "eligible":
+            # 此落盘是开始请求/打开可能计时链接之前的必要条件。
+            task["phase"] = "entering"
+        # 时间一直解析不出来时，别静默卡死：状态不变也要定期提醒，让用户去手动确认。
+        reminder_due = (status == "unknown" and
+                        now - (old_task.get("unknown_logged_at") or 0) >= _EXAM_UNKNOWN_REMIND_SEC)
+        if reminder_due:
+            task["unknown_logged_at"] = now
+        if not _commit_monitor_state(state, candidate):
+            continue
+        if status != "eligible":
+            if old_task.get("reason") != status or reminder_due:
+                messages = {"expired": "已截止，停止入场", "unknown": "起止时间不明确，暂不入场",
+                            "not_started": "尚未开始，继续等待", "waiting": "距截止不少于窗口，继续等待"}
+                log(f"⏳ 考试「{task.get('title', '')}」：{messages[status]}。")
+            continue
+        try:
+            outcome = _exam_entry_flow(task, detail, cfg)
+        except Exception as exc:
+            # 可能已发送开始请求：不能当普通失败自动重试。
+            outcome = {"phase": "uncertain", "reason": "request_uncertain"}
+            log(f"⚠️ 考试入场请求结果不确定：{type(exc).__name__}，停止自动重发。")
+        candidate = copy.deepcopy(state)
+        candidate["exam_tasks"][key].update(outcome)
+        candidate["exam_tasks"][key]["next_check"] = time.time() + 60
+        _commit_monitor_state(state, candidate)
+        # 入场成功后把这场考试交给 CDP 保活：只有真实打开着的作答页才能被点保存。
+        if outcome.get("phase") == "dispatched" and _exam_keepalive_enabled(cfg):
+            start_exam_keepalive(task, cfg)
+
+
+# --------------------------------------------------------------------------
+# 考试自动保存（CDP）
+#   学习通考试页的保存是页面自己的 JS 完成的，接口和参数随版本变化，硬编码容易在
+#   考试中途静默失效。这里不猜接口：连本机 Chrome 的调试端口，在真实作答页里
+#   找到并点击页面自带的“保存”按钮，等价于每分钟替你点一次保存。
+#   只触发保存，不改答案、不交卷；找不到按钮或连不上就如实报错并停止。
+# --------------------------------------------------------------------------
+EXAM_KA_STOP_WORDS = ("已交卷", "已提交", "考试已结束", "已截止", "交卷成功")
+_EXAM_KA_TASKS = []
+_EXAM_KA_LOCK = threading.Lock()
+_EXAM_KA_THREAD = None
+
+# 在页面里找一个“保存”控件：优先可见、文本精确匹配，排除交卷类按钮。
+# 只读取 DOM 与点击，不读取页面数据、不修改任何输入框。
+_EXAM_SAVE_PROBE_JS = r"""
+(function () {
+  var bad = /(交卷|提交试卷|确认交卷|重新考试)/;
+  var good = /^(保存|暂存|保存答案|保存进度|保存继续作答)$/;
+  var nodes = document.querySelectorAll('a,button,input[type=button],input[type=submit],span,div');
+  var hits = [];
+  for (var i = 0; i < nodes.length; i++) {
+    var el = nodes[i];
+    if (el.disabled) { continue; }
+    var text = (el.innerText || el.value || '').trim();
+    if (!text || text.length > 8) { continue; }
+    if (bad.test(text)) { continue; }
+    if (!good.test(text)) { continue; }
+    var rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) { continue; }
+    var style = window.getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.display === 'none') { continue; }
+    hits.push(el);
+  }
+  if (!hits.length) {
+    return JSON.stringify({ok: false, reason: 'no_save_button'});
+  }
+  // 选最靠近页面下方的那个（学习通的保存按钮通常在底部操作条）。
+  var target = hits[0];
+  for (var j = 1; j < hits.length; j++) {
+    if (hits[j].getBoundingClientRect().top > target.getBoundingClientRect().top) {
+      target = hits[j];
+    }
+  }
+  try { target.click(); } catch (e) {
+    return JSON.stringify({ok: false, reason: 'click_failed'});
+  }
+  return JSON.stringify({ok: true, reason: 'clicked'});
+})()
+"""
+
+
+def _exam_keepalive_enabled(cfg):
+    return bool(cfg.get("exam_keepalive_enabled"))
+
+
+def _cdp_tabs(cdp_url):
+    """列出本机 Chrome 的页面 target（仅 loopback + 只认 HTTP）。"""
+    try:
+        import agent_cli
+        return agent_cli.list_tabs(cdp_url)
+    except Exception as exc:
+        raise RuntimeError(f"CDP 不可用（{type(exc).__name__}）") from exc
+
+
+def _cdp_click_save(cdp_url, exam_keys):
+    """在匹配到的考试页里点一次保存，返回 (是否成功, 提示)。
+
+    exam_keys 是本场考试的 examId/courseId/classId；只认 URL 三个 id 都对得上的页面，
+    避免误点其它考试的保存按钮。
+    """
+    import agent_cli
+    exam_id, course_id, class_id = (str(x) for x in exam_keys)
+    tabs = _cdp_tabs(cdp_url)
+    target = None
+    for tab in tabs:
+        url = tab.get("url") or ""
+        parsed = urllib.parse.urlsplit(url)
+        query = {k.lower(): v for k, v in urllib.parse.parse_qsl(parsed.query)}
+        if (query.get("examid") == exam_id and query.get("courseid") == course_id
+                and query.get("classid") == class_id):
+            target = tab
+            break
+    if target is None:
+        raise RuntimeError("没有找到这场考试的作答页标签")
+
+    with agent_cli.open_target(cdp_url, target["target_id"]) as conn:
+        result = conn.command("Runtime.evaluate", {
+            "expression": _EXAM_SAVE_PROBE_JS,
+            "returnByValue": True,
+            "awaitPromise": False,
+            "timeout": agent_cli.CDP_EVALUATION_TIMEOUT_MS,
+        })
+        raw = (result.get("result") or {}).get("value")
+    try:
+        payload = json.loads(raw or "{}")
+    except ValueError:
+        raise RuntimeError("页面没有返回可用的点击结果")
+    if payload.get("ok"):
+        return True, "已点击保存"
+    raise RuntimeError(payload.get("reason") or "保存按钮点击失败")
+
+
+def start_exam_keepalive(task, cfg):
+    """把一场已入场考试登记进保活队列；同一场不重复登记。"""
+    if not _exam_keepalive_enabled(cfg):
+        return
+    identity = tuple(str(x) for x in (task.get("exam_identity") or []))
+    if len(identity) != 3:
+        log(f"⚠️ 考试「{task.get('title', '')}」缺少考试/课程/班级标识，无法定位作答页，跳过自动保存。")
+        return
+    with _EXAM_KA_LOCK:
+        if any(item["identity"] == identity for item in _EXAM_KA_TASKS):
+            return
+        _EXAM_KA_TASKS.append({
+            "identity": identity,
+            "title": task.get("title", ""),
+            "started": time.time(),
+            "fails": 0,
+            "last": None,
+        })
+        global _EXAM_KA_THREAD
+        if _EXAM_KA_THREAD is None or not _EXAM_KA_THREAD.is_alive():
+            _EXAM_KA_THREAD = threading.Thread(
+                target=_exam_ka_worker, args=(cfg,), name="exam-keepalive", daemon=True)
+            _EXAM_KA_THREAD.start()
+    log(f"🔁 考试「{task.get('title', '')}」已加入自动保存队列：每 "
+        f"{cfg.get('exam_keepalive_interval', 60)} 秒点击一次页面自带的“保存”按钮。")
+
+
+def _exam_ka_worker(cfg):
+    """后台线程：按间隔给队列里的每场考试点一次保存。
+
+    三类情况退出该场：超过 max_hours、页面提示已交卷/已结束、连续失败达到 max_fail。
+    任何异常都不影响通知轮询主循环。
+    """
+    cdp_url = cfg.get("exam_cdp_url") or "http://127.0.0.1:9222"
+    interval = max(15, int(cfg.get("exam_keepalive_interval", 60)))
+    max_hours = float(cfg.get("exam_keepalive_max_hours", 6))
+    max_fail = int(cfg.get("exam_keepalive_max_fail", 3))
+    while True:
+        with _EXAM_KA_LOCK:
+            tasks = list(_EXAM_KA_TASKS)
+        if not tasks:
+            return
+        for entry in tasks:
+            title = entry["title"]
+            if time.time() - entry["started"] > max_hours * 3600:
+                _drop_exam_keepalive(entry)
+                log(f"⏹ 考试「{title}」自动保存到期（超过 {max_hours:g} 小时），停止。")
+                continue
+            try:
+                _cdp_click_save(cdp_url, entry["identity"])
+            except Exception as exc:
+                entry["fails"] += 1
+                reason = str(exc)
+                if any(word in reason for word in EXAM_KA_STOP_WORDS):
+                    _drop_exam_keepalive(entry)
+                    log(f"⏹ 考试「{title}」已交卷或结束，停止自动保存。")
+                    continue
+                if entry["fails"] >= max_fail:
+                    _drop_exam_keepalive(entry)
+                    log(f"⚠️ 考试「{title}」自动保存连续失败 {entry['fails']} 次（{reason}），已停止。"
+                        f"请确认带 --remote-debugging-port 的 Chrome 正开着这场考试页面。")
+                    continue
+                log(f"⚠️ 考试「{title}」自动保存第 {entry['fails']} 次失败：{reason}")
+                continue
+            if entry["fails"]:
+                log(f"✅ 考试「{title}」自动保存已恢复。")
+            entry["fails"] = 0
+            entry["last"] = time.time()
+        time.sleep(interval)
+
+
+def _drop_exam_keepalive(entry):
+    with _EXAM_KA_LOCK:
+        if entry in _EXAM_KA_TASKS:
+            _EXAM_KA_TASKS.remove(entry)
+
+
 
 
 # --------------------------------------------------------------------------
@@ -2180,99 +2954,136 @@ def _advance_latest(state, notices):
         state["latest_uuid"] = stable_id(newest)
 
 
+def _notice_snapshot_ok(data):
+    if not isinstance(data, dict) or data.get("status") is False:
+        return False
+    notices = data.get("notices")
+    return (isinstance(data.get("objs"), list) or isinstance(notices, list)
+            or (isinstance(notices, dict) and isinstance(notices.get("list"), list)))
+
+
+def _remember_seen(seen, sid):
+    seen[sid] = None
+    while len(seen) > SEEN_KEEP:
+        seen.pop(next(iter(seen)))
+
+
+def _monitor_poll_once(state, seen, cfg, dry_run=False):
+    """发现→全部考试入队→与游标一起原子提交；不在此函数触发考试动作。"""
+    resp = fetch_new(state.get("cursor"), cfg)
+    notices, new_cursor = parse_new(resp)
+    if not isinstance(resp, dict) or resp.get("status") is False:
+        new_cursor = None
+    source, snapshot = "getNewNotices", resp
+    if not notices:
+        snapshot = fetch_list(cfg)
+        notices = get_notice_list(snapshot)
+        source = "getNoticeList(兜底)"
+    if not _notice_snapshot_ok(snapshot):
+        log_idle("通知快照暂不可用，保留游标与待入场队列。")
+        return False
+    targets = collect_targets(notices, cfg)
+    initialized = state.get("initialized", state.get("latest_time") is not None)
+    if dry_run:
+        log(f"[预览] 收到 {len(targets)} 个匹配项；不写状态、不打开入口、不执行滑块或入场。")
+        for target in targets:
+            if target["sid"] not in seen:
+                log(f"  → {target['title']}（{target['kind']}）")
+        return True
+    candidate = copy.deepcopy(state)
+    if new_cursor:
+        candidate["cursor"] = new_cursor
+    candidate.setdefault("exam_tasks", {})
+    _advance_latest(candidate, notices)
+    if not initialized:
+        candidate["initialized"] = True
+        candidate["baseline_time"] = candidate.get("latest_time") or time.time() * 1000
+        candidate["baseline_sids"] = [stable_id(item) for item in notices if isinstance(item, dict)]
+        if not _commit_monitor_state(state, candidate):
+            return False
+        for sid in state["baseline_sids"]:
+            _remember_seen(seen, sid)
+        save_seen(seen)
+        log("首次成功快照仅缓存基线，不补开历史通知；已有待入场任务仍会继续检查。")
+        return True
+    baseline = state.get("baseline_time", state.get("latest_time"))
+    baseline_sids = set(state.get("baseline_sids") or [state.get("latest_uuid")])
+    new_items = [t for t in targets if t["sid"] not in seen and t["sid"] not in baseline_sids
+                 and (baseline is None or t["time"] is None or t["time"] >= baseline)]
+    # 水位只用于首次历史边界，不丢弃基线后同毫秒或延迟送达的通知。
+    candidate.setdefault("baseline_time", baseline)
+    candidate.setdefault("baseline_sids", [sid for sid in baseline_sids if sid is not None])
+    candidate["exam_tasks"] = _queue_exam_targets(candidate["exam_tasks"], new_items)
+    if not _commit_monitor_state(state, candidate):
+        return False
+    exams = [t for t in new_items if t["kind"] == "exam"]
+    for target in exams:
+        _remember_seen(seen, target["sid"])
+    others = [t for t in new_items if t["kind"] != "exam"]
+    for target in others[:max(0, int(cfg.get("max_open_per_cycle", 5)))]:
+        log(f"  → {target['title']}\n    {target['url']}")
+        try:
+            if not webbrowser.open(target["url"]):
+                continue
+            if target["kind"] == "work":
+                start_keepalive(target["url"], cfg, target["title"])
+        except Exception as exc:
+            log(f"打开浏览器失败：{type(exc).__name__}")
+            continue
+        _remember_seen(seen, target["sid"])
+    save_seen(seen)
+    if exams:
+        log(f"已持久登记 {len(exams)} 条考试通知，等待起止时间与入场窗口。")
+    elif not new_items:
+        log_idle(f"本轮无新匹配项（来源 {source}）；继续检查待入场考试。")
+    return True
+
+
 def run_monitor(cfg, dry_run=False):
     global _SEEN_GLOBAL
+    if dry_run:
+        cfg = dict(cfg, _read_only=True)
     state = load_state()
-    seen = load_seen()
+    seen = load_seen(persist_trim=not dry_run)
     _SEEN_GLOBAL = seen
-    label = _label_map.get(cfg["match_mode"], "通知")
-    first_run = state.get("latest_time") is None
     exp = jwt_exp(jar_to_header(_JAR))
     if exp:
         log(f"当前会话有效期至：{datetime.fromtimestamp(exp).strftime('%Y-%m-%d %H:%M:%S')}")
-    log(f"开始监控（getNewNotices 为主，列表兜底；间隔 {cfg['refresh_interval']} 秒，Ctrl+C 退出）…")
-    write_pid()  # 写入 PID 供看门狗健康检查/停止使用
-    restore_keepalive(cfg)  # 恢复上次未结束的作业保活任务
-
+    log(f"开始监控（间隔 {cfg['refresh_interval']} 秒，Ctrl+C 退出）…")
+    if cfg.get("exam_auto_enter"):
+        log(f"考试自动入场已启用：仅已开考且 0 < 剩余时间 < {cfg.get('exam_entry_window_minutes', 60)} 分钟时执行原校验链。")
+    if _exam_keepalive_enabled(cfg):
+        log(f"考试自动保存已启用：每 {cfg.get('exam_keepalive_interval', 60)} 秒通过 CDP"
+            f"（{cfg.get('exam_cdp_url')}）点击一次页面自带的保存按钮；"
+            f"需保持带 --remote-debugging-port 的 Chrome 并开着作答页。")
+    if not dry_run:
+        write_pid()
+        restore_keepalive(cfg)
     while True:
         try:
-            resp = fetch_new(state.get("cursor"), cfg)
-            notices, new_cursor = parse_new(resp)
-            source = "getNewNotices"
-            if new_cursor:
-                state["cursor"] = new_cursor
-            if not notices:
-                # 取不到新规 → 回退完整列表
-                data = fetch_list(cfg)
-                notices = get_notice_list(data)
-                source = "getNoticeList(兜底)"
-
-            targets = collect_targets(notices, cfg)
-            prev_latest = state.get("latest_time")
-
-            if first_run:
-                # 首次：仅缓存最新值，不打开任何历史通知
-                _advance_latest(state, notices)
-                first_run = False
-                save_state(state)
-                log(f"首次运行：已缓存最新值（insertTime≈{int(prev_latest) if prev_latest else state.get('latest_time')}），"
-                    f"之后只打开更新的链接。")
-                persist_jar()
-                time.sleep(cfg["refresh_interval"])
-                continue
-
-            # 选出本轮回要打开的新项
-            new_items = []
-            for t in targets:
-                if t["sid"] in seen:
-                    continue
-                # 完整列表兜底时，只打开严格比缓存最新值更新的项
-                if source == "getNoticeList(兜底)" and prev_latest is not None \
-                        and (t["time"] or 0) <= prev_latest:
-                    continue
-                new_items.append(t)
-
-            if new_items:
-                log(f"发现 {len(new_items)} 条新{label}（来源 {source}）：")
-                for t in new_items[: cfg["max_open_per_cycle"]]:
-                    log(f"  → {t['title']}\n    {t['url']}")
-                    if not dry_run:
-                        try:
-                            webbrowser.open(t["url"])
-                        except Exception as e:
-                            log("  打开浏览器失败：", e)
-                        # 打开后接管保活：每分钟对 doWork 页发一次保存请求
-                        start_keepalive(t["url"], cfg, t["title"])
-                    seen[t["sid"]] = None
-                    while len(seen) > SEEN_KEEP:
-                        seen.pop(next(iter(seen)))
-                save_seen(seen)
-            else:
-                log_idle(f"本次无新{label}（来源 {source}，返回 {len(notices)} 条通知）。")
-
-            # 推进缓存最新值到本轮最大值（含全部通知，不只匹配项）
-            _advance_latest(state, notices)
-            save_state(state)
+            _monitor_poll_once(state, seen, cfg, dry_run=dry_run)
+        except Exception as exc:
+            log(f"通知轮询失败，保留进度：{type(exc).__name__}")
+        # 不受通知为空、首次快照或本轮通知接口故障影响；待入场任务独立继续。
+        try:
+            _process_exam_tasks(state, cfg, dry_run=dry_run)
+        except Exception as exc:
+            log(f"待入场检查失败，保留队列：{type(exc).__name__}")
+        if not dry_run:
             persist_jar()
-        except Exception as e:
-            import traceback
-            log("本轮出错（已跳过，继续监控）：", e)
-            try:
-                log(traceback.format_exc().splitlines()[-3:])
-            except Exception:
-                pass
         time.sleep(cfg["refresh_interval"])
 
 
-def handle_sig(signum, frame):
-    save_seen(_SEEN_GLOBAL)
-    persist_jar()
-    log("已保存进度，退出。")
-    try:
-        if os.path.exists(PID_PATH):
-            os.remove(PID_PATH)
-    except Exception:
-        pass
+def handle_sig(signum, frame, persist=True):
+    if persist:
+        save_seen(_SEEN_GLOBAL)
+        persist_jar()
+        try:
+            if os.path.exists(PID_PATH):
+                os.remove(PID_PATH)
+        except Exception:
+            pass
+    log("已保存进度，退出。" if persist else "预览结束，未写入通知进度。")
     if LOGF is not None:
         try:
             LOGF.close()
@@ -2397,10 +3208,11 @@ def main():
         # 不写日志（可能是正常重复启动），仅打印提示
         print(f"已有 monitor.py 实例在运行（端口 {LOCK_PORT} 被占用），本次退出。")
         sys.exit(0)
-    signal.signal(signal.SIGINT, handle_sig)
+    shutdown = lambda signum, frame: handle_sig(signum, frame, persist="--dry-run" not in args)
+    signal.signal(signal.SIGINT, shutdown)
     if hasattr(signal, "SIGTERM"):
         try:
-            signal.signal(signal.SIGTERM, handle_sig)
+            signal.signal(signal.SIGTERM, shutdown)
         except Exception:
             pass
     try:

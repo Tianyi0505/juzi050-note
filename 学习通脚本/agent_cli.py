@@ -2,6 +2,7 @@
 """只读连接本机 Chrome CDP，供 agent 查看学习通页面。"""
 
 import argparse
+import contextlib
 import json
 import sys
 import time
@@ -402,6 +403,35 @@ def read_page(cdp_url: str, target_id: str) -> Dict[str, Any]:
         connection.close()
 
     return {"target_id": target_id, **snapshot}
+
+
+@contextlib.contextmanager
+def open_target(cdp_url: str, target_id: str):
+    """连接一个已打开的学习通标签并交给调用方执行命令；退出时自动关闭。
+
+    与 read_page 的区别：这里允许执行会产生副作用的命令（例如点击页面上的按钮），
+    供考试自动保存使用。域名与调试端口仍由 validate_cdp_url / is_learning_platform_url 把关。
+    """
+    cdp_url = validate_cdp_url(cdp_url)
+    target = next(
+        (
+            item
+            for item in _get_targets(cdp_url)
+            if item.get("id") == target_id
+            and item.get("type") == "page"
+            and is_learning_platform_url(item.get("url", ""))
+        ),
+        None,
+    )
+    if target is None:
+        raise AgentCLIError("找不到该学习通标签，或页面域名不在允许范围内")
+
+    connection = _connect_target(cdp_url, target)
+    try:
+        yield connection
+    finally:
+        connection.close()
+
 
 
 def build_parser() -> argparse.ArgumentParser:

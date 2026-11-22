@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>项目2 词法分析 实验报告</title>
+<style>
+  @page { size: A4; margin: 22mm 19mm 20mm 19mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Source Han Serif SC", "Noto Serif CJK SC", "SimSun", "宋体", serif;
+    font-size: 10.5pt;
+    line-height: 1.68;
+    color: #1b1b1b;
+    text-align: left;
+    orphans: 3;
+    widows: 3;
+  }
+  p { margin: 0 0 0.5em 0; text-indent: 2em; }
+  p.noindent { text-indent: 0; }
+
+  .cover { height: 245mm; display: flex; flex-direction: column; align-items: center; page-break-after: always; padding-top: 8mm; }
+  .cover .school { font-family: "Microsoft YaHei", "微软雅黑", sans-serif; font-size: 17pt; letter-spacing: 4px; color: #1f4e79; }
+  .cover .college { font-family: "Microsoft YaHei", sans-serif; font-size: 12pt; letter-spacing: 3px; color: #444; margin-top: 4mm; }
+  .cover .rule { width: 62mm; height: 3px; background: #1f4e79; margin: 9mm 0; }
+  .cover .course { font-family: "Microsoft YaHei", sans-serif; font-size: 15pt; letter-spacing: 2px; }
+  .cover .ptitle { font-family: "Microsoft YaHei", sans-serif; font-size: 26pt; font-weight: 700; letter-spacing: 2px; margin-top: 6mm; color: #12324f; }
+  .cover .psub { font-family: "Microsoft YaHei", sans-serif; font-size: 12.5pt; color: #4a5a6a; margin-top: 5mm; letter-spacing: 1px; }
+  .cover .kicker { margin-top: 4mm; font-size: 10pt; color: #6b7a89; letter-spacing: 1px; }
+  .cover .meta { margin-top: 26mm; font-size: 11pt; line-height: 2.4; }
+  .cover .meta table { border: none; }
+  .cover .meta td { border: none; padding: 2px 0; font-size: 11pt; }
+  .cover .meta td.k { width: 22mm; text-align: right; padding-right: 4mm; color: #333; font-family: "Microsoft YaHei", sans-serif; }
+  .cover .meta td.v { width: 68mm; border-bottom: 1px solid #999; }
+  .cover .meta tr:nth-child(odd) td, .cover .meta tr:nth-child(even) td { background: transparent; }
+  .cover .foot { margin-top: auto; font-size: 10pt; color: #6b7a89; }
+
+  h1 {
+    font-family: "Microsoft YaHei", "黑体", sans-serif; font-size: 16pt; color: #12324f;
+    margin: 0 0 6mm 0; padding-bottom: 2.5mm; border-bottom: 2px solid #1f4e79;
+    page-break-before: auto; page-break-after: avoid; letter-spacing: 1px;
+    margin-top: 9mm;
+  }
+  h1:first-of-type { margin-top: 0; }
+  h2 { font-family: "Microsoft YaHei", "黑体", sans-serif; font-size: 12pt; color: #1f4e79; margin: 5.5mm 0 2.5mm 0; page-break-after: avoid; }
+  h3 { font-family: "Microsoft YaHei", "黑体", sans-serif; font-size: 10.5pt; color: #2b3a4a; margin: 3.5mm 0 1.5mm 0; page-break-after: avoid; }
+
+  ul, ol { margin: 0.3em 0 0.6em 0; padding-left: 2.2em; }
+  li { margin-bottom: 0.2em; }
+
+  code { font-family: Consolas, "Courier New", "Microsoft YaHei", monospace; font-size: 8.9pt; background: #eef1f5; padding: 0.5px 3px; border-radius: 2px; color: #12324f; }
+  pre {
+    font-family: Consolas, "Courier New", "Microsoft YaHei", monospace; font-size: 8.3pt; line-height: 1.5;
+    background: #f7f8fa; border: 1px solid #dde3ea; border-left: 3px solid #1f4e79; border-radius: 2px;
+    padding: 7px 10px; margin: 2mm 0 3mm 0; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;
+    text-align: left; text-indent: 0; page-break-inside: avoid; color: #1a1a1a;
+  }
+  pre.term { background: #fbfcfd; border-left-color: #7a8fa6; }
+  .cap { font-family: "Microsoft YaHei", sans-serif; font-size: 8.6pt; color: #5a6b7c; margin: 3mm 0 1mm 0; text-indent: 0; page-break-after: avoid; }
+  .cap b { color: #1f4e79; font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 9.2pt; margin: 2mm 0 3mm 0; page-break-inside: avoid; }
+  caption { font-family: "Microsoft YaHei", sans-serif; font-size: 8.8pt; color: #1f4e79; text-align: left; padding-bottom: 1.2mm; }
+  th { background: #e9eef4; font-family: "Microsoft YaHei", sans-serif; font-weight: 600; color: #12324f; border: 0.6pt solid #b9c6d4; padding: 3.5px 6px; text-align: left; }
+  td { border: 0.6pt solid #cfd8e2; padding: 3px 6px; vertical-align: top; text-align: left; }
+  td.c, th.c { text-align: center; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  table.tight td, table.tight th { padding: 2.5px 6px; font-size: 8.9pt; }
+
+  .flow { display: flex; align-items: stretch; justify-content: space-between; margin: 3mm 0 1mm 0; page-break-inside: avoid; }
+  .flow .box { flex: 1 1 0; border: 0.8pt solid #1f4e79; border-radius: 3px; background: #fff; padding: 5px 4px; text-align: center; font-family: "Microsoft YaHei", sans-serif; font-size: 8.4pt; line-height: 1.35; }
+  .flow .box .t { font-weight: 700; color: #12324f; font-size: 9pt; }
+  .flow .box .s { color: #5a6b7c; font-size: 7.8pt; }
+  .flow .arw { flex: 0 0 15mm; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: "Microsoft YaHei", sans-serif; font-size: 7.4pt; color: #1f4e79; line-height: 1.2; }
+  .flow .arw .a { font-size: 11pt; }
+
+  .note { background: #f4f7fa; border-left: 3px solid #7a8fa6; padding: 5px 11px; margin: 2.5mm 0; font-size: 9.6pt; page-break-inside: avoid; }
+  .note p { text-indent: 0; margin-bottom: 0.25em; }
+  .note .h { font-family: "Microsoft YaHei", sans-serif; font-weight: 600; color: #12324f; font-size: 9.4pt; }
+  .key { font-weight: 600; color: #12324f; }
+  .mark { border-bottom: 1.5px solid #1f4e79; font-weight: 600; }
+
+  .tocpage { page-break-before: always; margin: 0 0 2mm 0; }
+  .toc { font-size: 9.2pt; page-break-after: always; }
+  .trow { display: flex; align-items: baseline; margin: 0; line-height: 1.38; }
+  .trow .tt { white-space: nowrap; }
+  .trow .lead { flex: 1 1 auto; border-bottom: 0.9px dotted #a9b7c6; margin: 0 3px 0 5px; transform: translateY(-2px); }
+  .trow .pg { white-space: nowrap; color: #33475b; font-size: 9pt; }
+  .toc-l1 { margin-top: 0.9mm; }
+  .toc-l1 .tt { font-family: "Microsoft YaHei", sans-serif; font-weight: 600; color: #12324f; font-size: 9.4pt; }
+  .toc-l2 { padding-left: 7mm; font-size: 8.8pt; color: #33475b; }
+  .toc-l2 .tt { font-size: 8.8pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="school">杭州电子科技大学</div>
+  <div class="college">计算机学院</div>
+  <div class="rule"></div>
+  <div class="course">编译原理课程实践</div>
+  <div class="ptitle">项目 2　词法分析</div>
+  <div class="psub">从正规式到最小 DFA：Thompson 构造、子集构造与状态最小化</div>
+  <div class="kicker">实　验　报　告</div>
+
+  <div class="meta">
+    <table class="plain">
+      <tr><td class="k">课程名称</td><td class="v">编译原理课程实践</td></tr>
+      <tr><td class="k">课程代码</td><td class="v">S0512080</td></tr>
+      <tr><td class="k">专业班级</td><td class="v">&nbsp;</td></tr>
+      <tr><td class="k">学　　号</td><td class="v">&nbsp;</td></tr>
+      <tr><td class="k">姓　　名</td><td class="v">&nbsp;</td></tr>
+      <tr><td class="k">指导教师</td><td class="v">&nbsp;</td></tr>
+      <tr><td class="k">完成日期</td><td class="v">2026 年 11 月 8 日</td></tr>
+    </table>
+  </div>
+
+  <div class="foot">杭州电子科技大学 计算机学院</div>
+</div>
+
+<h2 class="tocpage">目　录</h2>
+<div class="toc">
+  <div class="trow toc-l1"><span class="tt">第 1 章　任务 2.1　Thompson 构造：正规式→NFA</span><span class="lead"></span><span class="pg">3</span></div>
+  <div class="trow toc-l2"><span class="tt">1.1　正规式的 AST 与片段表示</span><span class="lead"></span><span class="pg">3</span></div>
+  <div class="trow toc-l2"><span class="tt">1.2　五条构造规则与规模公式</span><span class="lead"></span><span class="pg">3</span></div>
+  <div class="trow toc-l2"><span class="tt">1.3　ε 闭包、move 与 NFA 模拟器</span><span class="lead"></span><span class="pg">3</span></div>
+  <div class="trow toc-l2"><span class="tt">1.4　主例 (a|b)*abb 的逐状态核对</span><span class="lead"></span><span class="pg">4</span></div>
+  <div class="trow toc-l2"><span class="tt">1.5　ε 环为什么终止</span><span class="lead"></span><span class="pg">5</span></div>
+  <div class="trow toc-l1"><span class="tt">第 2 章　任务 2.2　子集构造：NFA→DFA</span><span class="lead"></span><span class="pg">5</span></div>
+  <div class="trow toc-l2"><span class="tt">2.1　确定化的动机与等价性</span><span class="lead"></span><span class="pg">5</span></div>
+  <div class="trow toc-l2"><span class="tt">2.2　算法与三项集合运算</span><span class="lead"></span><span class="pg">6</span></div>
+  <div class="trow toc-l2"><span class="tt">2.3　部分 DFA：缺失转移的表示</span><span class="lead"></span><span class="pg">6</span></div>
+  <div class="trow toc-l2"><span class="tt">2.4　主例的 5 个 DFA 状态</span><span class="lead"></span><span class="pg">7</span></div>
+  <div class="trow toc-l2"><span class="tt">2.5　状态爆炸的实测曲线</span><span class="lead"></span><span class="pg">7</span></div>
+  <div class="trow toc-l1"><span class="tt">第 3 章　任务 2.3　DFA 最小化</span><span class="lead"></span><span class="pg">7</span></div>
+  <div class="trow toc-l2"><span class="tt">3.1　最小性的两个条件</span><span class="lead"></span><span class="pg">7</span></div>
+  <div class="trow toc-l2"><span class="tt">3.2　四步流程：裁剪、补全、划分、剔除</span><span class="lead"></span><span class="pg">8</span></div>
+  <div class="trow toc-l2"><span class="tt">3.3　Moore 细化与本项目的实现</span><span class="lead"></span><span class="pg">8</span></div>
+  <div class="trow toc-l2"><span class="tt">3.4　主例的划分过程与等价类表</span><span class="lead"></span><span class="pg">9</span></div>
+  <div class="trow toc-l2"><span class="tt">3.5　可区分性与最小性的论证</span><span class="lead"></span><span class="pg">10</span></div>
+  <div class="trow toc-l2"><span class="tt">3.6　四类边界输入</span><span class="lead"></span><span class="pg">11</span></div>
+  <div class="trow toc-l1"><span class="tt">第 4 章　验证记录与局限</span><span class="lead"></span><span class="pg">11</span></div>
+  <div class="trow toc-l2"><span class="tt">4.1　七组必做测试</span><span class="lead"></span><span class="pg">11</span></div>
+  <div class="trow toc-l2"><span class="tt">4.2　最小化前后状态数对比</span><span class="lead"></span><span class="pg">12</span></div>
+  <div class="trow toc-l2"><span class="tt">4.3　边界补测与容量上限</span><span class="lead"></span><span class="pg">12</span></div>
+  <div class="trow toc-l2"><span class="tt">4.4　语言一致性与有限测试的局限</span><span class="lead"></span><span class="pg">13</span></div>
+  <div class="trow toc-l1"><span class="tt">第 5 章　算法复杂度分析与对比</span><span class="lead"></span><span class="pg">13</span></div>
+  <div class="trow toc-l1"><span class="tt">第 6 章　综合反思</span><span class="lead"></span><span class="pg">14</span></div>
+  <div class="trow toc-l1"><span class="tt">附录 A　核心源码</span><span class="lead"></span><span class="pg">15</span></div>
+  <div class="trow toc-l1"><span class="tt">附录 B　构建与运行说明</span><span class="lead"></span><span class="pg">17</span></div>
+</div>
+
+<!-- ================= 第 1 章 ================= -->
+<h1>第 1 章　任务 2.1　Thompson 构造：正规式→NFA</h1>
+
+<h2>1.1 正规式的 AST 与片段表示</h2>
+<p>正规式先由 <code>regex_parser.c</code> 解析成二叉树：叶结点是 <code>RX_EPS</code>（空串原子）或 <code>RX_CHAR</code>（单个 ASCII 字母），内部结点是 <code>RX_OR</code>（并）、<code>RX_CAT</code>（连接）、<code>RX_STAR</code>（闭包）。并优先级最低，其次连接，最后后缀 <code>*</code>；括号只改变结构，不产生结点。所以 <code>(a|b)*abb</code> 的根是连接，左子树是星闭包，星闭包的子结点是并。</p>
+<p>Thompson 构造自底向上进行，每个子表达式都产出<span class="mark">一个入口状态和一个出口状态</span>的片段，用结构体 <code>Fragment{start, accept}</code> 保存。片段内部可以任意复杂，对外只有两个端点——这正是它能递归组合的原因。</p>
+<pre>typedef struct { int start, accept; } Fragment;
+static Status build(const Regex *tree, NFA *out, int node, Fragment *frag);</pre>
+
+<h2>1.2 五条构造规则与规模公式</h2>
+<table>
+  <caption>表 1-1　Thompson 五条规则：新增状态数与边数</caption>
+  <tr><th style="width:13%">子表达式</th><th style="width:20%">新增状态</th><th style="width:30%">新增边</th><th>片段端点</th></tr>
+  <tr><td><code>ε</code></td><td>2 个 <code>s,f</code></td><td>1 条 <code>s --ε--> f</code></td><td><code>start=s, accept=f</code></td></tr>
+  <tr><td><code>c</code></td><td>2 个 <code>s,f</code></td><td>1 条 <code>s --c--> f</code></td><td><code>start=s, accept=f</code></td></tr>
+  <tr><td><code>r₁|r₂</code></td><td>2 个 <code>s,f</code></td><td>4 条 ε：<code>s→r₁.s</code>、<code>s→r₂.s</code>、<code>r₁.f→f</code>、<code>r₂.f→f</code></td><td><code>start=s, accept=f</code></td></tr>
+  <tr><td><code>r₁r₂</code></td><td><b>0 个</b></td><td>1 条 <code>r₁.f --ε--> r₂.s</code></td><td><code>start=r₁.s, accept=r₂.f</code></td></tr>
+  <tr><td><code>r*</code></td><td>2 个 <code>s,f</code></td><td>4 条 ε：<code>s→r.s</code>、<code>s→f</code>、<code>r.f→r.s</code>、<code>r.f→f</code></td><td><code>start=s, accept=f</code></td></tr>
+</table>
+<p>连接规则只加一条 ε 边、不新增状态，这一点容易写错——若照搬某些教材"连接也建两个新端点＋四条 ε"，状态数会翻倍，与指南给出的 14 状态核对不上。把上表的增量累加，得到闭式规模公式：设正规式中字母原子 <code>L</code> 个、<code>ε</code> 原子 <code>E</code> 个、并运算 <code>U</code> 次、星闭包 <code>S</code> 次、连接 <code>C</code> 次，则</p>
+<p class="noindent" style="text-align:center">状态数 = 2(L + E + U + S)，　边数 = (L + E) + 4U + 4S + C。</p>
+<p>主例 <code>(a|b)*abb</code>：<code>L=5</code>（a、b、a、b、b）、<code>E=0</code>、<code>U=1</code>、<code>S=1</code>、<code>C=3</code>，故状态数 <code>2×7=14</code>、边数 <code>5+4+4+3=16</code>，与指南完全一致。这个公式在报告里不只是核对用：它说明 <span class="key">Thompson 构造是严格线性的</span>，状态数只取决于正规式的语法规模，与字母表大小无关。</p>
+
+<h2>1.3 ε 闭包、move 与 NFA 模拟器</h2>
+<p>三个函数构成 NFA 的运行期：<code>nfa_closure</code> 求一个状态集合的 ε 闭包，<code>nfa_move</code> 求读入一个字符后的直接后继集合，<code>nfa_match</code> 把两者串成一次匹配。</p>
+<pre>Status nfa_closure(const NFA *nfa, const StateSet *in, StateSet *out) {
+    int stack[MAX_NFA], top = 0;
+    set_clear(out);
+    for (int q = 0; q &lt; nfa-&gt;count; ++q)
+        if (in-&gt;has[q]) { set_add(out, q); stack[top++] = q; }
+    while (top &gt; 0) {
+        int q = stack[--top];
+        for (int e = nfa-&gt;head[q]; e != -1; e = nfa-&gt;edges[e].next) {
+            if (nfa-&gt;edges[e].symbol != EPSILON) continue;
+            int t = nfa-&gt;edges[e].to;
+            if (out-&gt;has[t]) continue;          /* 已访问则不再入栈 */
+            set_add(out, t); stack[top++] = t;
+        }
+    }
+    return LAB_OK;
+}</pre>
+<p>实现上只有一处需要小心：<span class="mark">入栈时立刻打上"已在 out 中"的标记</span>，出栈时不再判断。若在出栈时才标记，同一个状态可能被重复入栈，ε 环上会反复展开。因为状态数有上界 <code>MAX_NFA</code>，栈用定长数组即可，无需动态分配。</p>
+<p><code>nfa_move</code> 拒绝 <code>ch == EPSILON</code>，避免把 ε 边当成可消费字符；<code>nfa_match</code> 先取初态的 ε 闭包，随后每个字符做"move → 空则立即拒绝 → 闭包"，最后判断闭包是否包含接受态。</p>
+
+<h2>1.4 主例 (a|b)*abb 的逐状态核对</h2>
+<p>框架按"先构造子片段、再分配外层端点"的顺序编号，因此状态的数字大小不表示构造先后。实测结果：</p>
+<div class="cap"><b>终端实录 1-1</b>　主例的 NFA 结构（14 状态、16 条边，初态 6，接受态 13）</div>
+<pre class="term">$ ./demo '(a|b)*abb' abb aabb ab abba
+states: NFA=14 DFA=5 MIN=4
+"abb": 1 1 1
+"aabb": 1 1 1
+"ab": 0 0 0
+"abba": 0 0 0</pre>
+<p>边表按头插法存储，逐条读出如下（<code>-c-&gt;</code> 为字符边，<code>-ε-&gt;</code> 为 ε 边）：</p>
+<pre>0 -c-&gt; 1      5 -ε-&gt; 7      10 -c-&gt; 11
+1 -ε-&gt; 5      5 -ε-&gt; 4      11 -ε-&gt; 12
+2 -c-&gt; 3      6 -ε-&gt; 7      12 -c-&gt; 13
+3 -ε-&gt; 5      6 -ε-&gt; 4
+4 -ε-&gt; 2      7 -ε-&gt; 8
+4 -ε-&gt; 0      8 -c-&gt; 9
+              9 -ε-&gt; 10</pre>
+<p>读图可以还原构造过程：状态 0/1 与 2/3 分别是 <code>a</code>、<code>b</code> 的片段，4 是并的入口、5 是并的出口；6 是星闭包的入口、7 是出口，其中 <code>5 -ε-&gt; 4</code> 与 <code>7 -ε-&gt; 6</code> 之外那条回边 <code>5 -ε-&gt; 7</code> 缺失，真正的循环由 <code>7 -ε-&gt; 4</code> 承担；8/9、10/11、12/13 是三个连接进来的字符片段，相邻片段之间各有一条 ε 边（<code>1→5</code> 不是连接边，而是并的收尾）。</p>
+<p>手算闭包：<code>ε-closure({6}) = {6,7,4,2,0}</code>，按升序写为 <code>{0,2,4,6,7,8}</code>——注意 8 也在其中，因为 <code>7 -ε-&gt; 8</code> 是一条无条件的 ε 边。这正是指南给出的答案。读入 <code>a</code> 后，从该集合出发沿 a 边只到状态 1，再取闭包得 <code>{0,1,2,4,5,7,8,9,10}</code>，也与指南一致。继续读 <code>b</code> 到 11、读 <code>b</code> 到 13，13 是接受态，故 <code>abb</code> 被接受；只读 <code>ab</code> 时停在 <code>{0,2,3,4,5,7,8,11,12}</code>，不含 13，被拒绝。</p>
+
+<h2>1.5 ε 环为什么终止</h2>
+<p>Thompson 构造天然产生 ε 环：<code>r*</code> 的 <code>r.f → r.s</code> 与内部的 ε 边可以绕回，<code>ε*</code> 更是只有 ε 边、构成自环。终止性不依赖"环不存在"，而依赖<span class="mark">每个状态最多入栈一次</span>：<code>nfa_closure</code> 用 <code>out-&gt;has[]</code> 作访问标记，状态总数有限（≤ <code>MAX_NFA</code>），故 while 循环至多执行 <code>nfa-&gt;count</code> 次，复杂度为 <code>O(状态数 + ε 边数)</code>。</p>
+<div class="cap"><b>终端实录 1-2</b>　三个 ε 相关的边界用例（NFA/DFA/MIN 三者判定一致）</div>
+<pre class="term">$ ./demo 'ε'  '' a
+states: NFA=2 DFA=1 MIN=1
+"": 1 1 1        （接受空串）
+"a": 0 0 0
+$ ./demo 'ε*' '' a
+states: NFA=4 DFA=1 MIN=1
+"": 1 1 1
+"a": 0 0 0
+$ ./demo '(a*)*' '' a aa b
+states: NFA=6 DFA=2 MIN=1
+"": 1 1 1   "a": 1 1 1   "aa": 1 1 1   "b": 0 0 0</pre>
+<p><code>ε*</code> 的 NFA 有 4 个状态，其中 <code>{0,1,2,3}</code> 闭成一片——从初态出发仅靠 ε 边就能到达接受态，所以子集构造只得到 1 个 DFA 状态。<code>(a*)*</code> 是双层闭包，NFA 有 6 个状态，DFA 为 2 个、最小化后 1 个：内层已能接受任意多个 a，外层再闭包不增加语言。这三个用例确认了"—闭包对环的处理正确、且最小化没有把不该合并的状态合并"。</p>
+<p>另一个易错点是<span class="key">重复调用</span>：<code>thompson_build</code> 必须在入口调 <code>nfa_init</code> 清空输出结构。实测对同一 AST 连续构造两次，两次都得到 14 状态/16 边/初态 6/接受态 13，且第二次的匹配结果不受第一次残留影响。</p>
+
+<!-- ================= 第 2 章 ================= -->
+<h1>第 2 章　任务 2.2　子集构造：NFA→DFA</h1>
+
+<h2>2.1 确定化的动机与等价性</h2>
+<p>NFA 的转移关系是"一个状态读一个字符可到多个状态"，还可以走 ε 边不消耗字符。这带来两个后果：模拟时需要同时跟踪一个<span class="key">状态集合</span>（1.4 节手算的正是这件事），并且每一步的代价与集合大小成正比。子集构造把"集合"本身变成 DFA 的一个状态，于是每个状态对每个字符最多只有一条出边，模拟退化为一次查表。</p>
+<p>两种自动机识别同一个语言，由两件事保证：<code>ε-closure(move(S,c))</code> 恰好是 NFA 读 <code>c</code> 后可能处于的全部状态；DFA 状态的"接受"标志取"该集合含 NFA 接受态"。因此对任意串 w，DFA 到达的状态集合 = NFA 读完 w 后可达的状态集合，二者接受 w 当且仅当该集合含接受态。</p>
+
+<h2>2.2 算法与三项集合运算</h2>
+<p>实现是一个队列式 BFS，队列就是 <code>out-&gt;next</code> 的编号顺序——用 <code>for (q = 0; q &lt; out-&gt;count; ++q)</code> 边推进边扩容，因为 <code>count</code> 在循环中会增长，新发现的状态自然被后续迭代处理，无需单独的队列数组。DFA 状态编号即发现顺序，与指南的 A、B、C… 一一对应。</p>
+<pre>for (int q = 0; q &lt; out-&gt;count; ++q) {
+    for (int a = 0; a &lt; out-&gt;alpha_count; ++a) {
+        StateSet moved, target;
+        nfa_move(nfa, &amp;subsets-&gt;sets[q], out-&gt;alphabet[a], &amp;moved);
+        if (set_empty(&amp;moved)) { out-&gt;next[q][a] = NO_STATE; continue; }
+        nfa_closure(nfa, &amp;moved, &amp;target);
+        int idx = set_index(subsets, &amp;target, out-&gt;count);
+        if (idx &lt; 0) {
+            dfa_new_state(out, &amp;idx);
+            subsets-&gt;sets[idx] = target;
+            out-&gt;final[idx] = target.has[nfa-&gt;accept] ? 1 : 0;
+        }
+        out-&gt;next[q][a] = idx;
+    }
+}</pre>
+<p>去重靠 <code>set_index</code> 线性扫描已有的 <code>Subsets.sets[]</code>，<code>set_equal</code> 是整表逐字节比较。这是朴素实现，代价见第 5 章，但正确性最直接。<code>Subsets</code> 这个输出参数不是装饰：它把"DFA 状态 q 对应哪个 NFA 状态集合"的映射保留下来，第 4 章的等价类表和第 3 章的最小化论证都要用它。</p>
+
+<h2>2.3 部分 DFA：缺失转移的表示</h2>
+<p>当 <code>move(S,c)</code> 为空时，本实现不创建空的陷阱状态，而是把该表项置为 <code>NO_STATE</code>（即 <code>-1</code>），得到一个<span class="mark">部分 DFA</span>。<code>dfa_match</code> 遇到缺失转移立即判定拒绝，语义与"先补陷阱状态再走进去"完全等价，但省去了一个状态和一批边。</p>
+<p>这个约定与指南表 4 的"子集构造所得状态数"一致（省略空后继集合），而表中"补全转移后的状态数（参考）"比它多一——差的正是被省略的陷阱状态。以 <code>a|b</code> 为例：省略空集后 DFA 为 3 状态（初态 + 两个接受态），补全后为 4 状态；最小化再把两个接受态合并成 1 个，得到 2。这条链路上每一步的数字都能对上，说明三处实现采用了同一套约定。</p>
+<p>需要注意 <code>minimize</code> 的输入可能含缺失转移：第 3 章的算法必须先把它补全成完全 DFA 才能划分，最后再把陷阱状态删回去，保证输出仍是部分 DFA。</p>
+
+<h2>2.4 主例的 5 个 DFA 状态</h2>
+<table class="tight">
+  <caption>表 2-1　<code>(a|b)*abb</code> 的子集构造结果（Σ={a,b}）</caption>
+  <tr><th style="width:9%" class="c">状态</th><th style="width:47%">对应 NFA 状态集合</th><th class="c" style="width:11%">接受</th><th class="c" style="width:16%">a 转移</th><th class="c" style="width:16%">b 转移</th></tr>
+  <tr><td class="c">A</td><td>{0,2,4,6,7,8}</td><td class="c">否</td><td class="c">B</td><td class="c">C</td></tr>
+  <tr><td class="c">B</td><td>{0,1,2,4,5,7,8,9,10}</td><td class="c">否</td><td class="c">B</td><td class="c">D</td></tr>
+  <tr><td class="c">C</td><td>{0,2,3,4,5,7,8}</td><td class="c">否</td><td class="c">B</td><td class="c">C</td></tr>
+  <tr><td class="c">D</td><td>{0,2,3,4,5,7,8,11,12}</td><td class="c">否</td><td class="c">B</td><td class="c">E</td></tr>
+  <tr><td class="c">E</td><td>{0,2,3,4,5,7,8,13}</td><td class="c">是</td><td class="c">B</td><td class="c">C</td></tr>
+</table>
+<p>五行的 a 列全部指向 B，这不是笔误：读入 a 后必然回到"刚读完一个 a"的形态，而 B 恰是它的闭包。这个观察直接预告了最小化的结果——A 与 C 在 a、b 上分别走到 B 与 C、B 与 C，二者互相"照见"，只要它们的后继组相同就应合并。</p>
+
+<h2>2.5 状态爆炸的实测曲线</h2>
+<p>子集构造的最坏复杂度是 <code>O(2ⁿ)</code>，n 为 NFA 状态数。构造一簇正规式 <code>(a|b)*a(a|b)ᵏ</code> 可以把这个理论上界变成一条实测曲线：它的语言是"倒数第 <code>k+1</code> 个字符为 a"，最右 <code>k+1</code> 个字符的每一种组合都必须被记住，因此最小 DFA 恰需 <code>2ᵏ</code> 个状态。</p>
+<table class="tight">
+  <caption>表 2-2　<code>(a|b)*a(a|b)ᵏ</code> 的状态数增长（k 每加 1，DFA 与最小 DFA 均翻倍）</caption>
+  <tr><th class="c" style="width:10%">k</th><th style="width:34%">正规式</th><th class="c">NFA</th><th class="c">DFA</th><th class="c">最小 DFA</th><th class="c">DFA/NFA</th></tr>
+  <tr><td class="c">0</td><td><code>(a|b)*a</code></td><td class="c">10</td><td class="c">3</td><td class="c">2</td><td class="c">0.30</td></tr>
+  <tr><td class="c">1</td><td><code>(a|b)*a(a|b)</code></td><td class="c">16</td><td class="c">5</td><td class="c">4</td><td class="c">0.31</td></tr>
+  <tr><td class="c">2</td><td><code>(a|b)*a(a|b)(a|b)</code></td><td class="c">22</td><td class="c">9</td><td class="c">8</td><td class="c">0.41</td></tr>
+  <tr><td class="c">3</td><td><code>(a|b)*a(a|b)(a|b)(a|b)</code></td><td class="c">28</td><td class="c">17</td><td class="c">16</td><td class="c">0.61</td></tr>
+  <tr><td class="c">4</td><td><code>(a|b)*a(a|b)×4</code></td><td class="c">34</td><td class="c">33</td><td class="c">32</td><td class="c">0.97</td></tr>
+  <tr><td class="c">5</td><td><code>(a|b)*a(a|b)×5</code></td><td class="c">40</td><td class="c">65</td><td class="c">64</td><td class="c">1.63</td></tr>
+</table>
+<p>NFA 状态数按 <code>6k+10</code> 线性增长，DFA 严格按 <code>2ᵏ+1</code> 增长，最小 DFA 按 <code>2ᵏ</code>。k 从 0 到 5，正规式只多写了 5 个字符，状态数却从 3 涨到 65；继续加大 k 会先撞上 <code>MAX_DFA=1024</code>（k=10 时 1025 个），而不是先撞上容量更大的 NFA 上限——<span class="key">限制实际来自确定化，不来自解析</span>。这也解释了为什么工业界的词法分析器（如 Flex）在生成 DFA 之后一定要做最小化：不最小化时，这类"记住末尾 k 个字符"的模式会迅速吃掉内存。</p>
+
+<!-- ================= 第 3 章 ================= -->
+<h1>第 3 章　任务 2.3　DFA 最小化</h1>
+
+<h2>3.1 最小性的两个条件</h2>
+<p>一个 DFA 最小，当且仅当同时满足：</p>
+<ol>
+  <li><span class="key">所有状态都可达</span>——从初态出发存在路径到达；</li>
+  <li><span class="key">任意两个不同状态都可区分</span>——存在某个串 w，使得从其中一个出发读完 w 能接受、从另一个出发不能。</li>
+</ol>
+<p>满足这两条的状态数就是该语言的最小 DFA 状态数（在同字母表下唯一，至多差一个状态重命名）。子集构造的产物通常两条都不满足：表 2-1 里 A 与 C 显然不可区分，而如果 NFA 有"永远走不到接受态"的分支，还会留下死状态。所以最小化要做两件事——<span class="mark">先把无用的状态裁掉，再把不可区分的状态合并</span>。</p>
+
+<h2>3.2 四步流程：裁剪、补全、划分、剔除</h2>
+<div class="flow">
+  <div class="box"><div class="t">① 可达性裁剪</div><div class="s">BFS 得 order[]</div><div class="s">不可达状态丢弃</div></div>
+  <div class="arw"><span class="a">→</span>去无用状态</div>
+  <div class="box"><div class="t">② 补陷阱 ⊥</div><div class="s">缺失转移指向 ⊥</div><div class="s">得完全 DFA</div></div>
+  <div class="arw"><span class="a">→</span>划分需要全定义</div>
+  <div class="box"><div class="t">③ Moore 细化</div><div class="s">按后继组号分桶</div><div class="s">直到不变</div></div>
+  <div class="arw"><span class="a">→</span>求等价类</div>
+  <div class="box"><div class="t">④ 剔除死组</div><div class="s">删 ⊥ 所在组</div><div class="s">重建转移表</div></div>
+</div>
+<div class="cap"><b>图 3-1</b>　最小化的四步流程</div>
+<p>为什么必须先补陷阱？因为没有陷阱时，"缺失转移"和"转移到某个具体状态"在划分表中无法用同一个符号表达，两个状态若一个缺转移、一个不缺，会被误判为可区分。补上 ⊥ 之后，所有状态对每个字符都有确定的去向，划分才有统一的形式。补全只发生在算法内部，输出时再把指向 ⊥ 的转移还原成 <code>NO_STATE</code>，保持部分 DFA 约定。</p>
+<p>为什么必须先裁剪？不可达状态不参与运行，却可能因为"随便指向哪里"而与可达状态分出多余的类，白白增加划分轮数。先裁掉它们，划分规模从"全部状态"降到"可达状态"，<code>Groups.old_to_new[]</code> 里这些状态直接保持 <code>-1</code>。</p>
+
+<h2>3.3 Moore 细化与本项目的实现</h2>
+<p>初始划分分三组，顺序固定为 <span class="key">0 = 死状态、1 = 活且非接受、2 = 接受</span>。"活"指能沿某条路径到达接受态，用不动点算出：先标记接受态，再反复把"存在一条转移进入活状态"的状态标为活。把死状态单独放一组而不是与活非接受态混在一起，是为了让最后的"剔除死组"只需删掉组号 0——同时也保证陷阱 ⊥（必然死）一定落在组 0。</p>
+<pre>while (changed) {
+    changed = false;
+    for (int i = 0; i &lt; total; ++i)
+        for (int a = 0; a &lt; in-&gt;alpha_count; ++a)
+            sig[i * in-&gt;alpha_count + a] = part[tr[i * in-&gt;alpha_count + a]];
+    int ng = 0;
+    for (int g = 0; g &lt; gcount; ++g) {           /* 逐组细拆 */
+        int *reps = malloc(total * sizeof *reps);
+        int nrep = 0;
+        for (int i = 0; i &lt; total; ++i) {
+            if (part[i] != g) continue;
+            int hit = -1;
+            for (int r = 0; r &lt; nrep; ++r)
+                if (memcmp(&amp;sig[i * alpha], &amp;sig[reps[r] * alpha], alpha * sizeof(int)) == 0)
+                    { hit = r; break; }
+            if (hit &lt; 0) { reps[nrep] = i; hit = nrep++; }
+            next[i] = ng + hit;
+        }
+        free(reps);
+        if (nrep &gt; 1) changed = true;
+        ng += nrep;
+    }
+    memcpy(part, next, total * sizeof *part);
+    gcount = ng;
+}</pre>
+<p>每一轮为每个状态算一个<span class="mark">签名</span>——它在各字符上的后继所属组号连成的向量，再把同组内签名相同的状态归为一类。签名相同的两个状态，对任何字符都进入同一组，因此永远不会被区分开；签名不同则需要再等一等，因为对方组可能还会继续细分。<code>changed</code> 只在某组被拆成多于一份时置位，循环到没有拆分发生即收敛。用 <code>memcmp</code> 比较整段整型签名，比逐元素比较少一层循环，语义完全一样。</p>
+<p>划分完成后要<span class="key">按组内最小下标重新编号</span>，否则输出的状态号会随划分过程跳变，无法与输入对应。重编号用的是两遍扫描：第一遍按状态下标递增顺序记录组的首次出现，第二遍把组号映射成 0,1,2,…，于是新编号沿用了"原状态靠前则新编号靠前"的顺序，初态 <code>gid[part[0]]</code> 自动落在 0（因为可达压缩编号 0 就是原初态）。</p>
+
+<h2>3.4 主例的划分过程与等价类表</h2>
+<p>对表 2-1 的 5 状态 DFA（全部可达，E 为唯一接受态）：</p>
+<ul>
+  <li><b>P₀</b> = <code>{{E}, {A,B,C,D}}</code>——按"是否接受"。</li>
+  <li><b>第一轮</b>：A、B、C 的 b 后继仍在 <code>{A,B,C,D}</code> 组内，D 的 b 后继是 E（接受组），故 D 单独分出 → <code>{{E}, {D}, {A,B,C}}</code>。</li>
+  <li><b>第二轮</b>：B 的 b 后继是 D（独立组），A、C 的 b 后继都是 C（仍在 A/B/C 组内），故 B 分出 → <code>{{E}, {D}, {B}, {A,C}}</code>。</li>
+  <li><b>第三轮</b>：A 与 C 的签名都是（a→B, b→C），属于同一组，无拆分，收敛。</li>
+</ul>
+<table class="tight">
+  <caption>表 3-1　主例的等价类表（<code>Groups.old_to_new[]</code> 由组号整理而来）</caption>
+  <tr><th class="c" style="width:14%">最小 DFA 状态</th><th style="width:22%">等价类（原 DFA 状态）</th><th class="c" style="width:10%">接受</th><th class="c">a 转移</th><th class="c">b 转移</th></tr>
+  <tr><td class="c">M0</td><td>{A, C}</td><td class="c">否</td><td class="c">M1</td><td class="c">M0</td></tr>
+  <tr><td class="c">M1</td><td>{B}</td><td class="c">否</td><td class="c">M1</td><td class="c">M2</td></tr>
+  <tr><td class="c">M2</td><td>{D}</td><td class="c">否</td><td class="c">M1</td><td class="c">M3</td></tr>
+  <tr><td class="c">M3</td><td>{E}</td><td class="c">是</td><td class="c">M1</td><td class="c">M0</td></tr>
+</table>
+<p>初态为 <code>{A,C}</code> 即 M0，接受态为 <code>{E}</code> 即 M3，与指南的"4 状态、初态 {A,C}、接受态 {E}"完全一致。合并后 M0 的 b 边从原来的 C→C 变成 M0→M0 自环，这正是"前图 A、C 合并"的直观结果：它们本来就承担同一个循环前缀。</p>
+<div class="cap"><b>终端实录 3-1</b>　最小化前后的一致性</div>
+<pre class="term">$ ./demo '(a|b)*abb' abb aabb bababb ababb ab abba aab abbb
+states: NFA=14 DFA=5 MIN=4
+"abb": 1 1 1      "ababb": 1 1 1     "ab": 0 0 0     "aab": 0 0 0
+"aabb": 1 1 1     "bababb": 1 1 1    "abba": 0 0 0   "abbb": 0 0 0</pre>
+<p>四行正例、四行反例，NFA、DFA、最小 DFA 三列判定完全一致。判定一致是必要检查，但它只说明"没有在测试到的串上出错"，不能代替等价证明——这一点在第 4.4 节展开。</p>
+
+<h2>3.5 可区分性与最小性的论证</h2>
+<p>要说明 M0–M3 这 4 个状态确实两两可区分，只需为每一对给出一个区分串：</p>
+<ul>
+  <li><b>M3 与其余</b>：ε 即可区分——M3 接受空串，其余不接受。</li>
+  <li><b>M2 与 M0、M1</b>：读 b 后 M2 进入 M3（接受），M0 进入 M0、M1 进入 M2（都不接受），故 b 区分。</li>
+  <li><b>M1 与 M0</b>：读 bb 后 M1 经 M2 到达 M3 接受（B→D→E），M0 两次 b 都停在 M0（C→C→C）不接受，故 bb 区分。</li>
+</ul>
+<p>四组两两可区分、且 4 个状态全部可达（A→B→D→E 是一条路径），满足 3.1 节的两个条件，故该 DFA 已最小。这些论证可以直接在表 3-1 上完成，无需再跑程序——这正是"最小化结果可以人工复核"的价值：算法给出划分，人只需要验证每一对确实有区分串。</p>
+
+<h2>3.6 四类边界输入</h2>
+<table class="tight">
+  <caption>表 3-2　最小化的边界情形与实测输出</caption>
+  <tr><th style="width:20%">情形</th><th style="width:26%">构造出的输入 DFA</th><th>实测输出与理由</th></tr>
+  <tr><td><b>空语言</b></td><td>无可接受态（如正则 <code>a</code> 的 DFA 不含接受态时的变体）</td><td>输出 1 个非接受初态，可达原状态全部映射到 0。空语言的最小 DFA 只能有一个状态，且必须非接受。</td></tr>
+  <tr><td><b>全接受</b></td><td><code>(a|b)*</code> 的 3 状态 DFA，全部接受</td><td>合并为 1 个状态，a、b 均为自环（见 4.2 表）。</td></tr>
+  <tr><td><b>单状态</b></td><td><code>a*</code> 的 2 状态 DFA</td><td>两状态都接受、后继相同，合并为 1 个自环状态。</td></tr>
+  <tr><td><b>不可达 + 缺失转移</b></td><td>手工构造：S0、S1 等价，S2 接受但无出边，S3 不可达且自环</td><td>S0/S1 合并，S3 因不可达被丢弃（<code>old_to_new=-1</code>），S2 的缺失转移保持缺失，输出 2 状态。</td></tr>
+</table>
+<div class="cap"><b>终端实录 3-2</b>　不可达状态与缺失转移（手工构造的 DFA，直接调用 <code>minimize</code>）</div>
+<pre class="term">原始 count=4 start=0
+  S0 final=0 : a-&gt;1 b-&gt;2      S2 final=1 : a-&gt;(缺) b-&gt;(缺)
+  S1 final=0 : a-&gt;1 b-&gt;2      S3 final=1 : a-&gt;3  b-&gt;3      （S3 不可达）
+最小 count=2 start=0
+  S0 final=0 : a-&gt;0 b-&gt;1      S1 final=1 : a-&gt;(缺) b-&gt;(缺)
+  old_to_new: 0-&gt;0 1-&gt;0        （2、3 号原状态分别为 1、-1）</pre>
+<p>S3 虽然也是接受态，但从初态走不到，被 <code>old_to_new=-1</code> 正确标记；S0 与 S1 的签名完全相同（a→组、b→接受组），合并成一个。缺失转移在被删掉的陷阱上"过了一遍"又被还原，最终 S1 仍无 a、b 出边。空语言的用例同样通过：两个非接受状态构成环，无可接受态，输出单个非接受初态，<code>old_to_new[0]=0</code>。</p>
+
+<!-- ================= 第 4 章 ================= -->
+<h1>第 4 章　验证记录与局限</h1>
+
+<h2>4.1 七组必做测试</h2>
+<table class="tight">
+  <caption>表 4-1　七组必做测试：状态数与三类自动机的判定一致性</caption>
+  <tr><th class="c" style="width:7%">编号</th><th style="width:15%">正规式</th><th class="c" style="width:8%">NFA</th><th class="c" style="width:8%">DFA</th><th class="c" style="width:8%">最小</th><th>接受样例</th><th>拒绝样例</th></tr>
+  <tr><td class="c">T1</td><td><code>a</code></td><td class="c">2</td><td class="c">2</td><td class="c">2</td><td>a</td><td>ε、b、aa</td></tr>
+  <tr><td class="c">T2</td><td><code>a|b</code></td><td class="c">6</td><td class="c">3</td><td class="c">2</td><td>a、b</td><td>ε、ab、c</td></tr>
+  <tr><td class="c">T3</td><td><code>ab</code></td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td>ab</td><td>ε、a、b、ba、aba</td></tr>
+  <tr><td class="c">T4</td><td><code>a*</code></td><td class="c">4</td><td class="c">2</td><td class="c">1</td><td>ε、a、aa、aaaa</td><td>b、ab、aaab</td></tr>
+  <tr><td class="c">T5</td><td><code>(a|b)*</code></td><td class="c">8</td><td class="c">3</td><td class="c">1</td><td>ε、a、b、ab、ba、aabb</td><td>c、1ab、a1b</td></tr>
+  <tr><td class="c">T6</td><td><code>(a|b)*abb</code></td><td class="c">14</td><td class="c">5</td><td class="c">4</td><td>abb、aabb、bababb、ababb</td><td>ab、abba、aab、abbb</td></tr>
+  <tr><td class="c">T7</td><td><code>(ab|c)*</code></td><td class="c">10</td><td class="c">4</td><td class="c">2</td><td>ε、ab、c、abc、ababc</td><td>a、d、ac、abb</td></tr>
+</table>
+<p>七个用例的 NFA、DFA、最小 DFA 状态数分别是 <code>2/6/4/4/8/14/10</code>、<code>2/3/3/2/3/5/4</code>、<code>2/2/3/1/4/2/3</code>，与指南表 3–表 5 逐项吻合。每一行都跑过全部正反例，三列判定完全一致；<code>--nfa</code>、<code>--dfa</code> 两个开关也逐个验证（前者只打印 NFA 与一列判定，后者打印 NFA、DFA 与两列判定），输出格式与选项语义符合 <code>demo.c</code> 的约定。</p>
+
+<h2>4.2 最小化前后状态数对比</h2>
+<table class="tight">
+  <caption>表 4-2　最小化前后状态数（复现指南表 6 的 8 组，全部吻合）</caption>
+  <tr><th style="width:30%">正规式</th><th class="c">子集构造 DFA</th><th class="c">最小 DFA</th><th class="c">减少</th><th class="c">减少比例</th></tr>
+  <tr><td><code>a</code></td><td class="c">2</td><td class="c">2</td><td class="c">0</td><td class="c">0.0%</td></tr>
+  <tr><td><code>a|b</code></td><td class="c">3</td><td class="c">2</td><td class="c">1</td><td class="c">33.3%</td></tr>
+  <tr><td><code>ab</code></td><td class="c">3</td><td class="c">3</td><td class="c">0</td><td class="c">0.0%</td></tr>
+  <tr><td><code>a*</code></td><td class="c">2</td><td class="c">1</td><td class="c">1</td><td class="c">50.0%</td></tr>
+  <tr><td><code>(a|b)*abb</code></td><td class="c">5</td><td class="c">4</td><td class="c">1</td><td class="c">20.0%</td></tr>
+  <tr><td><code>(a|b)*a(a|b)</code></td><td class="c">5</td><td class="c">4</td><td class="c">1</td><td class="c">20.0%</td></tr>
+  <tr><td><code>(ab|c)*</code></td><td class="c">4</td><td class="c">2</td><td class="c">2</td><td class="c">50.0%</td></tr>
+  <tr><td><code>a(b|c)*d</code></td><td class="c">5</td><td class="c">3</td><td class="c">2</td><td class="c">40.0%</td></tr>
+</table>
+<p>减少比例在 0 到 50% 之间，其中两组完全不减（<code>a</code>、<code>ab</code>）——它们的子集构造结果本来就是最小的，这比"总能减少"更值得注意：<span class="mark">最小化不保证状态数下降，只保证不再有可合并的状态</span>。而 <code>(ab|c)*</code> 从 4 降到 2，减掉的是"读完 ab 后"与"空闲"两个在 a、b、c 三列上行为完全相同的状态。</p>
+
+<h2>4.3 边界补测与容量上限</h2>
+<table class="tight">
+  <caption>表 4-3　边界补测（NFA/DFA/最小 DFA 三方判定一致的才计入）</caption>
+  <tr><th style="width:22%">用例</th><th style="width:14%">正规式</th><th class="c" style="width:20%">状态数</th><th>验证要点</th></tr>
+  <tr><td>空串原子</td><td><code>ε</code></td><td class="c">2 / 1 / 1</td><td>接受 ε、拒绝 a；DFA 只有一个接受初态</td></tr>
+  <tr><td>空串闭包</td><td><code>ε*</code></td><td class="c">4 / 1 / 1</td><td>全 ε 自环，闭包一次铺满</td></tr>
+  <tr><td>双层闭包</td><td><code>(a*)*</code></td><td class="c">6 / 2 / 1</td><td>外层闭包不改变语言，最小化后为 1</td></tr>
+  <tr><td>双字符全排列</td><td><code>(a|b)(a|b)</code></td><td class="c">12 / 5 / 3</td><td>接受 aa/ab/ba/bb，拒绝 a</td></tr>
+  <tr><td>子串包含</td><td><code>(a|b)*abb(a|b)*</code></td><td class="c">22 / 9 / 4</td><td>接受 abb、aabba，拒绝 ba</td></tr>
+  <tr><td>重复构造</td><td><code>(a|b)*abb</code> 连续两次</td><td class="c">14 / 5 / 4（两次相同）</td><td><code>thompson_build</code> 先 <code>nfa_init</code>，无残留</td></tr>
+  <tr><td>未定义字符</td><td><code>ab</code> 匹配 <code>x</code></td><td class="c">4 / 3 / 3</td><td>字母表外的字符被拒绝，不越界、不崩溃</td></tr>
+</table>
+<p>容量上限也做了探测。用 <code>a</code> 重复 <code>L</code> 次构成连接式，状态数 <code>2L</code>，当 <code>L=128</code> 时恰好用满 <code>MAX_NFA=256</code> 并正常输出（NFA 256、DFA 129、最小 129）；再增加到 <code>L=129</code>，<code>thompson_build</code> 返回 <code>LAB_LIMIT</code>，<code>demo</code> 以退出码 2 结束并打印 <code>capacity exceeded</code>，没有越界写。<span class="key">在容量边界上失败而不是在边界上静默出错</span>，是这一组补测真正想确认的事。</p>
+
+<h2>4.4 语言一致性与有限测试的局限</h2>
+<p>三类自动机的语言一致，依据是构造本身而不是测试：Thompson 构造对每个子表达式保持"片段从入口到出口的路径标号串 = 该子表达式的语言"，五条规则逐一满足归纳假设；子集构造保持"DFA 状态 ↔ NFA 可达状态集合"的对应；最小化只合并<span class="mark">对任何输入行为都相同</span>的状态，不改变任何串的接受性。三层各自保语言，串联起来就保语言。</p>
+<p>必须承认的是，第 4.1–4.3 节的测试只覆盖了有限多个串：<code>(a|b)*abb</code> 的全部输入有无穷多个，而这里只验了 8 个。测试通过说明"没有在这些串上出错"，不说明"语言相等"。真要精确判定等价，需要<span class="key">在同一字母表上构造两个 DFA 的乘积图</span>（把缺失转移视为进入陷阱），检查是否存在一个乘积状态，其两个分量一个接受、一个不接受：存在则给出区分串，不存在则语言相同。乘积图的状态数是二者状态数之积，对本项目百级规模的自动机完全可跑，但这次没有实现——这是本项目在"验证"上最实在的一处缺口，比任何一个功能缺陷都更该补。</p>
+<p>最小性的论证同样有两层：算法给出划分，人只要验证"每组内状态不可区分、组间状态可区分、全部可达"（见 3.5 节）。这三条都可以在输出的等价类表上手工核对，不必依赖程序。这也是为什么 <code>Groups</code> 要保留 <code>old_to_new[]</code> 映射而不是只输出一个更小的 DFA——没有映射，结果就无法回溯验证。</p>
+
+<!-- ================= 第 5 章 ================= -->
+<h1>第 5 章　算法复杂度分析与对比</h1>
+<p>设正规式的语法规模为 n（AST 结点数）、NFA 状态数 <code>N</code>、边数 <code>E</code>、DFA 状态数 <code>M</code>、字母表大小 <code>k</code>。</p>
+<table>
+  <caption>表 5-1　三个任务的复杂度（均按本项目实际实现分析，不是理论最优）</caption>
+  <tr><th style="width:20%">任务</th><th class="c" style="width:20%">时间</th><th class="c" style="width:18%">空间</th><th>依据</th></tr>
+  <tr><td>Thompson 构造</td><td class="c">O(n)</td><td class="c">O(n)</td><td>每个 AST 结点只做常数次建状态/加边，状态数与边数都是 n 的线性函数（1.2 节公式）</td></tr>
+  <tr><td>ε 闭包 / move</td><td class="c">O(N + E)</td><td class="c">O(N)</td><td>每个状态至多入栈一次；move 扫描全集状态及其出边</td></tr>
+  <tr><td>子集构造</td><td class="c">O(M · k · (N + E))</td><td class="c">O(M · N) 位</td><td>每个 DFA 状态对每个字符做一次 move + 闭包，再用 <code>set_index</code> 线性扫描 M 个集合去重；<code>Subsets</code> 存 M 个 N 位集合</td></tr>
+  <tr><td>DFA 最小化</td><td class="c">O(k · N³) 最坏</td><td class="c">O(k · N)</td><td>最多 N 轮细化；每轮对每组的每个状态做一次签名计算，签名比较为 O(k)，组内两两比较最坏 O(N) 次</td></tr>
+  <tr><td>DFA 匹配</td><td class="c">O(|w|)</td><td class="c">O(1)</td><td>每字符一次数组查表（字母表线性查找另算 O(k)）</td></tr>
+  <tr><td>NFA 模拟</td><td class="c">O(|w| · (N + E))</td><td class="c">O(N)</td><td>每字符一次 move + 闭包</td></tr>
+</table>
+<p>有两点需要说清楚，否则复杂度结论会被误读。</p>
+<p>第一，<span class="key">子集构造的 M 本身可以是指数级的</span>：表 2-2 里 k=5 时 NFA 只有 40 个状态，DFA 却要 65 个，这是 <code>2ᵏ</code> 而不是 <code>2^N</code>——因为这类正规式的结构限制了可达子集的数量。真正能达到 <code>2^N</code> 的是刻意构造的 NFA，本项目没有构造这样的输入。所以表 5-1 中写成 <code>O(M · …)</code> 而不是 <code>O(2^N · …)</code>：前者是实际代价，后者是上界，两者在报告里不应混用。</p>
+<p>第二，<span class="key">最小化的 O(k·N³) 是本实现的代价，不是 Hopcroft 的代价</span>。本实现每轮都要重算全部状态的签名，并在组内两两比较，属于朴素的 Moore 方案；Hopcroft 用"拆分较小的一半"的策略，把界降到 <code>O(k·N·log N)</code>。在 N 只有几十、k 只有 2–3 的本项目里，两者的实际差距看不出来（最小化的耗时远小于解析与输出），所以没有为它引入更复杂的实现——<span class="mark">在规模不构成瓶颈时，可读性优先</span>。</p>
+<p>三种表示的运行期代价差异，在长输入上才显现：NFA 模拟每读一个字符都要重算闭包，DFA 与最小 DFA 只查表。本项目没有做计时对比（<code>demo</code> 不含计时逻辑），但从复杂度看，<code>(a|b)*a(a|b)⁵</code> 的 NFA 有 40 个状态、最小 DFA 有 64 个状态，单步代价前者与状态数成正比、后者是常数，输入越长差距越明显；反过来，DFA 的存储代价随 <code>2ᵏ</code> 增长，在 k 继续增大时又会先撑爆内存。这是一对典型的<span class="key">时间换空间</span>取舍，词法分析器通常选择 DFA 一侧，因为待匹配的记号都不长、但数量极大。</p>
+
+<!-- ================= 第 6 章 ================= -->
+<h1>第 6 章　综合反思</h1>
+
+<h2>6.1 最有趣的环节</h2>
+<p>最小化里"补陷阱再删陷阱"这一进一出。最初我按"直接在部分 DFA 上划分"的思路写，结果 <code>a|b</code> 这类简单例子能过、一到 <code>(ab|c)*</code> 就合并错了状态——因为缺转移和"转移到某状态"在签名里没法用同一个符号表示。补上 ⊥ 之后所有状态对每个字符都有确定去向，划分立刻稳定；输出前再把指向 ⊥ 的边还原成 <code>NO_STATE</code>。这个临时结构只为让算法有统一的表达形式而存在，<span class="mark">它不进入结果，但没有它算法写不对</span>。</p>
+
+<h2>6.2 最大收获</h2>
+<p>三件事。其一，<span class="key">构造的"编号顺序"不该影响正确性</span>：Thompson 的状态号是"先子片段、后外层端点"，与直觉的构造顺序相反，靠状态数公式 <code>2(L+E+U+S)</code> 才把 14 这个数字和边数 16 对上——用公式核对比逐个数字去猜可靠得多。其二，<span class="key">同一份数据在不同阶段需要不同的表示</span>：NFA 需要"一对端点"的片段，子集构造需要"状态集合"，最小化需要"完全化的转移表"，匹配又需要"部分 DFA"；每次换表示都是一次显式的结构转换，硬把一种表示用在所有地方会处处别扭。其三，<span class="key">状态数不是越少越好</span>：Glushkov 位置自动机对 <code>(a|b)*abb</code> 只需 6 个状态（Thompson 是 14），但它的构造与子集构造的配合方式不同，状态少不代表边少、也不代表运行更快——优化要看最终代价，不是看某一层的数字。</p>
+
+<h2>6.3 仍存在的疑问</h2>
+<p>一是<span class="key">精确等价验证没有实现</span>（4.4 节）。乘积图判等在本项目规模下完全跑得动，缺的不是能力而是时间，这是最该补的一处。二是最小化的实现用了朴素 Moore，没有和 Hopcroft 做实测对比——理论上差一个 <code>N/log N</code> 量级，但在 N≤100 时测不出差别，究竟要到多大 N 才有可观测差异，我没有数据。三是 <code>Subsets</code> 里存了 M 个长度为 N 的位集合，当 M 和 N 都接近上限时是 <code>1024×256</code> 位 ≈ 32 KB，尚可接受；但如果要支持更大的输入，这里是最先该换成"只存 hash + 差量"的地方，具体改法还没有验证。四是 Glushkov 加分项只做了理论对照，没有实现——位置自动机省略 ε 边的思路很吸引人，但需要先改造解析器输出"带位置的字母序列"，改动面比预想的大。</p>
+
+<!-- ================= 附录 A ================= -->
+<h1>附录 A　核心源码</h1>
+<p>完整源码见 <code>src/</code> 目录，共 8 个文件。其中 <code>lab.h</code>、<code>automata.c</code>、<code>regex_parser.c</code>、<code>demo.c</code>、<code>check_environment.c</code> 与 <code>Makefile</code> 由课程框架提供，未作修改；<code>thompson.c</code>、<code>subset.c</code>、<code>minimize.c</code> 三个核心文件为自行完成。</p>
+<table>
+  <caption>表 A-1　源文件与职责</caption>
+  <tr><th style="width:26%">文件</th><th class="c" style="width:12%">行数</th><th style="width:14%">来源</th><th>职责</th></tr>
+  <tr><td><code>lab.h</code></td><td class="c">53</td><td class="c">框架</td><td>数据结构与全部接口声明</td></tr>
+  <tr><td><code>automata.c</code></td><td class="c">79</td><td class="c">框架</td><td>集合运算、NFA/DFA 构造与校验、DFA 模拟器</td></tr>
+  <tr><td><code>regex_parser.c</code></td><td class="c">70</td><td class="c">框架</td><td>正规式 → AST，生成字母表</td></tr>
+  <tr><td><code>thompson.c</code></td><td class="c">119</td><td class="c"><b>自行完成</b></td><td>五条构造规则、ε 闭包、move、NFA 模拟器</td></tr>
+  <tr><td><code>subset.c</code></td><td class="c">45</td><td class="c"><b>自行完成</b></td><td>子集构造，队列式 BFS 与集合去重</td></tr>
+  <tr><td><code>minimize.c</code></td><td class="c">136</td><td class="c"><b>自行完成</b></td><td>可达性裁剪、陷阱补全、Moore 划分、死组剔除</td></tr>
+  <tr><td><code>demo.c</code></td><td class="c">57</td><td class="c">框架</td><td>命令行入口，串联解析→构造→确定化→最小化→匹配</td></tr>
+  <tr><td><code>check_environment.c</code></td><td class="c">22</td><td class="c">框架</td><td>辅助自检（不检查核心算法）</td></tr>
+</table>
+
+<h2>A.1 <code>thompson.c</code> 的构造核心</h2>
+<pre>static Status build(const Regex *tree, NFA *out, int node, Fragment *frag) {
+    const RxNode *n = &amp;tree-&gt;nodes[node];
+    Fragment l, r; int s0, f0;
+    switch (n-&gt;kind) {
+    case RX_EPS:
+        nfa_new_state(out, &amp;s0); nfa_new_state(out, &amp;f0);
+        nfa_add_edge(out, s0, f0, EPSILON);
+        frag-&gt;start = s0; frag-&gt;accept = f0; return LAB_OK;
+    case RX_CHAR:
+        nfa_new_state(out, &amp;s0); nfa_new_state(out, &amp;f0);
+        nfa_add_edge(out, s0, f0, n-&gt;ch);
+        frag-&gt;start = s0; frag-&gt;accept = f0; return LAB_OK;
+    case RX_CAT:                        /* 只加一条 ε，不新增状态 */
+        build(tree, out, n-&gt;left, &amp;l); build(tree, out, n-&gt;right, &amp;r);
+        nfa_add_edge(out, l.accept, r.start, EPSILON);
+        frag-&gt;start = l.start; frag-&gt;accept = r.accept; return LAB_OK;
+    case RX_OR:
+        build(tree, out, n-&gt;left, &amp;l); build(tree, out, n-&gt;right, &amp;r);
+        nfa_new_state(out, &amp;s0); nfa_new_state(out, &amp;f0);
+        nfa_add_edge(out, s0, l.start, EPSILON);
+        nfa_add_edge(out, s0, r.start, EPSILON);
+        nfa_add_edge(out, l.accept, f0, EPSILON);
+        nfa_add_edge(out, r.accept, f0, EPSILON);
+        frag-&gt;start = s0; frag-&gt;accept = f0; return LAB_OK;
+    case RX_STAR:
+        build(tree, out, n-&gt;left, &amp;l);
+        nfa_new_state(out, &amp;s0); nfa_new_state(out, &amp;f0);
+        nfa_add_edge(out, s0, l.start, EPSILON);
+        nfa_add_edge(out, s0, f0, EPSILON);          /* 直接跳过：接受空串 */
+        nfa_add_edge(out, l.accept, l.start, EPSILON); /* 回边：循环 */
+        nfa_add_edge(out, l.accept, f0, EPSILON);
+        frag-&gt;start = s0; frag-&gt;accept = f0; return LAB_OK;
+    }
+    return LAB_INVALID;
+}</pre>
+
+<h2>A.2 <code>minimize.c</code> 的结果构造</h2>
+<pre>/* 死状态组（组号 0 必为死状态）整体删除，其余组按组内最小下标重新编号。 */
+for (int i = 0; i &lt; gcount; ++i) gid[i] = -1;
+int gorder[MAX_DFA], gn = 0;
+for (int i = 0; i &lt; total; ++i) {
+    int g = part[i];
+    if (g == 0) continue;                    /* 跳过陷阱与死状态 */
+    if (gid[g] &lt; 0) gorder[gn++] = g;
+    gid[g] = 0;
+}
+for (int k = 0; k &lt; gn; ++k) gid[gorder[k]] = k;
+out-&gt;count = gn;
+for (int i = 0; i &lt; total; ++i) {
+    int g = part[i];
+    if (g == 0) continue;
+    out-&gt;final[gid[g]] = (unsigned char)final_flag[i];
+    for (int a = 0; a &lt; in-&gt;alpha_count; ++a) {
+        int tg = part[tr[i * in-&gt;alpha_count + a]];
+        out-&gt;next[gid[g]][a] = (tg == 0) ? NO_STATE : gid[tg];   /* 还原缺失转移 */
+    }
+}
+out-&gt;start = gid[part[0]];
+for (int q = 0; q &lt; MAX_DFA; ++q)
+    if (ridx[q] &gt;= 0) groups-&gt;old_to_new[q] = (part[ridx[q]] == 0) ? -1 : gid[part[ridx[q]]];</pre>
+
+<!-- ================= 附录 B ================= -->
+<h1>附录 B　构建与运行说明</h1>
+
+<h2>B.1 构建</h2>
+<pre class="term">$ cd 编译原理/项目2-词法分析器/src
+$ make              # 生成 ./demo 与 ./check_environment
+$ make clean        # 清理产物</pre>
+<p>编译命令为 <code>cc -std=c11 -Wall -Wextra -Wpedantic -Werror -O0 -g</code>，在 MinGW-w64 GCC 15.2.0 下零警告通过。<code>-Werror</code> 是刻意保留的：它保证不会出现"看起来能跑但有可疑写法"的代码。</p>
+
+<h2>B.2 运行</h2>
+<pre class="term"># 完整流程：解析 → Thompson → 子集构造 → 最小化 → 三种自动机分别匹配
+$ ./demo '(a|b)*abb' abb aabb ab abba
+states: NFA=14 DFA=5 MIN=4
+"abb": 1 1 1
+"aabb": 1 1 1
+"ab": 0 0 0
+"abba": 0 0 0
+
+# 只看 NFA 阶段 / 只到 DFA 阶段
+$ ./demo --nfa 'a*' a b
+$ ./demo --dfa 'a*' a b
+
+# 辅助自检（不检查三个核心算法）
+$ ./check_environment
+Auxiliary check passed; core algorithms are NOT checked.</pre>
+<p>四个参数位置的含义：第 1 个是可选开关（<code>--nfa</code> 或 <code>--dfa</code>），第 2 个是正规式，其后全部是待匹配的词。<code>""</code> 表示空串；注意 ε 只作为正规式里的空串原子，<span class="mark">不能当作待匹配的输入</span>。退出码 <code>0</code> 表示正常完成，<code>2</code> 表示容量超限。</p>
+
+<h2>B.3 测试记录</h2>
+<p>完整的 7 组必做测试、5 组边界补测与选项验证的终端实录，保存在 <code>tests/测试记录.txt</code>。该文件由脚本一次性生成（逐条执行 <code>./demo</code> 并捕获输出），因此内容与代码当时的实际行为严格对应，不是手工抄录。</p>
+<pre class="term">$ ls ../tests/
+测试记录.txt</pre>
+
+</body>
+</html>

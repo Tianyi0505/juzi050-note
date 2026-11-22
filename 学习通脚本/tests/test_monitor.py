@@ -1,10 +1,13 @@
+import copy
 import importlib.util
 import json
 import shutil
 import sys
 import tempfile
 import unittest
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from unittest.mock import MagicMock, mock_open, patch
 
 
 SCRIPT_DIR = Path(__file__).resolve().parents[1]
@@ -143,6 +146,7 @@ class MonitorBehaviorTests(unittest.TestCase):
                     "title": "英语作业",
                     "url": "https://example.invalid/work/view?id=homework-1",
                     "time": 1700000000000.0,
+                    "kind": "work",
                 }
             ],
         )
@@ -182,6 +186,204 @@ class MonitorBehaviorTests(unittest.TestCase):
         task, error = self.monitor._ka_parse("", "https://example.invalid/home", {})
         self.assertIsNone(task)
         self.assertIn("未跳转到 doWork 页", error)
+
+    @contextmanager
+    def _runtime(self, state=None):
+        """所有持久化、网络与浏览器均替换；真实模块也只是临时副本。"""
+        if state is None:
+            state = {"cursor": "old", "exam_tasks": {"queued": {"phase": "pending"}}}
+        with ExitStack() as guards:
+            mocks = {}
+            for name in ("log", "log_idle", "write_pid", "restore_keepalive", "persist_jar",
+                         "save_state", "save_seen", "_save_json", "update_jar_from_response",
+                         "_strip_proxy", "_monitor_poll_once", "_process_exam_tasks"):
+                mocks[name] = guards.enter_context(patch.object(self.monitor, name))
+            mocks["load_state"] = guards.enter_context(
+                patch.object(self.monitor, "load_state", return_value=state))
+            mocks["load_seen"] = guards.enter_context(
+                patch.object(self.monitor, "load_seen", return_value={"kept": None}))
+            for name in ("_http_get", "_http_bytes", "_post_json", "_post_meta",
+                         "fetch_new", "fetch_list", "do_login", "start_keepalive"):
+                mocks[name] = guards.enter_context(patch.object(
+                    self.monitor, name, side_effect=AssertionError("离线测试禁止业务副作用")))
+            for name in ("urlopen", "build_opener"):
+                mocks[name] = guards.enter_context(patch.object(
+                    self.monitor.urllib.request, name,
+                    side_effect=AssertionError("离线测试禁止联网")))
+            guards.enter_context(patch.object(self.monitor, "_JAR", {}))
+            guards.enter_context(patch.object(
+                self.monitor.webbrowser, "open", side_effect=AssertionError("禁止打开浏览器")))
+            yield mocks
+
+    def test_runtime_notification_failure_still_schedules_pending_exams(self):
+        cfg = {"refresh_interval": 30, "exam_auto_enter": True}
+        for failure in (None, OSError("合成通知故障")):
+            with self.subTest(failure=failure), self._runtime() as mocks:
+                mocks["_monitor_poll_once"].side_effect = failure
+                mocks["_monitor_poll_once"].return_value = False
+                with patch.object(self.monitor.time, "sleep", side_effect=KeyboardInterrupt):
+                    with self.assertRaises(KeyboardInterrupt):
+                        self.monitor.run_monitor(cfg)
+                mocks["_process_exam_tasks"].assert_called_once_with(
+                    mocks["load_state"].return_value, cfg, dry_run=False)
+                mocks["persist_jar"].assert_called_once()
+
+    def test_runtime_dry_run_propagates_read_only_and_skips_persistence(self):
+        cfg = {"refresh_interval": 30, "exam_auto_enter": True}
+        with self._runtime() as mocks:
+            before = copy.deepcopy(mocks["load_state"].return_value)
+            with patch.object(self.monitor.time, "sleep", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    self.monitor.run_monitor(cfg, dry_run=True)
+            mocks["load_seen"].assert_called_once_with(persist_trim=False)
+            for name in ("_monitor_poll_once", "_process_exam_tasks"):
+                call = mocks[name].call_args
+                self.assertTrue(call.kwargs["dry_run"])
+                self.assertTrue(call.args[-1]["_read_only"])
+            for name in ("write_pid", "restore_keepalive", "persist_jar", "save_state", "save_seen"):
+                mocks[name].assert_not_called()
+            self.assertEqual(mocks["load_state"].return_value, before)
+        self.assertNotIn("_read_only", cfg)
+
+    def test_runtime_new_once_does_not_consume_notice_progress(self):
+        with self._runtime() as mocks:
+            mocks["fetch_new"].side_effect = None
+            mocks["fetch_new"].return_value = {"status": True, "objs": "new", "notices": []}
+            mocks["fetch_list"].side_effect = None
+            mocks["fetch_list"].return_value = {"status": True, "notices": []}
+            before = copy.deepcopy(mocks["load_state"].return_value)
+            self.monitor.do_new_once({"match_mode": "both"})
+            mocks["save_state"].assert_not_called()
+            mocks["save_seen"].assert_not_called()
+            self.assertEqual(mocks["load_state"].return_value, before)
+
+    def test_runtime_seed_preserves_queue_and_never_clears_seen_after_failed_save(self):
+        for saved in (True, False):
+            with self.subTest(saved=saved), self._runtime() as mocks:
+                before = copy.deepcopy(mocks["load_state"].return_value)
+                mocks["save_state"].return_value = saved
+                self.monitor.do_seed({})
+                candidate = mocks["save_state"].call_args.args[0]
+                self.assertEqual(candidate["exam_tasks"], before["exam_tasks"])
+                self.assertFalse(candidate["initialized"])
+                self.assertIsNone(candidate["cursor"])
+                self.assertEqual(mocks["load_state"].return_value, before)
+                self.assertEqual(mocks["save_seen"].call_count, int(saved))
+
+    def test_runtime_read_only_fetch_never_logs_in_or_saves_session(self):
+        for jar, invalid in (({}, False), ({"fixture": "cookie"}, False),
+                             ({"fixture": "cookie"}, True)):
+            with self.subTest(jar=jar, invalid=invalid), self._runtime() as mocks:
+                mocks["_post_meta"].side_effect = None
+                payload = {"status": True, "notices": []}
+                mocks["_post_meta"].return_value = payload, "{}", 200
+                with patch.object(self.monitor, "_JAR", jar), patch.object(
+                    self.monitor, "is_session_invalid", return_value=invalid
+                ), patch.object(self.monitor, "cookie_expiring", return_value=True) as expiring:
+                    result = self.monitor.safe_fetch(
+                        "https://notice.chaoxing.com/pc/notice/getNewNotices", "", {"_read_only": True})
+                self.assertEqual(result, payload if jar and not invalid else {})
+                self.assertEqual(mocks["_post_meta"].call_count, int(bool(jar)))
+                mocks["do_login"].assert_not_called()
+                mocks["persist_jar"].assert_not_called()
+                expiring.assert_not_called()
+
+    def test_runtime_load_seen_can_trim_without_writing_in_preview(self):
+        real_load_seen = self.monitor.load_seen
+        with self._runtime() as mocks, patch.object(self.monitor, "SEEN_KEEP", 2), patch.object(
+            self.monitor.os.path, "exists", return_value=True
+        ), patch("builtins.open", mock_open(read_data='{"uuids": ["old", "kept", "new"]}')):
+            self.assertEqual(list(real_load_seen(persist_trim=False)), ["kept", "new"])
+            mocks["_save_json"].assert_not_called()
+            self.assertEqual(list(real_load_seen()), ["kept", "new"])
+            mocks["_save_json"].assert_called_once()
+
+    def test_runtime_preview_signal_does_not_save_or_remove_pid(self):
+        with self._runtime() as mocks, patch.object(self.monitor.os, "remove") as remove:
+            with self.assertRaises(SystemExit) as result:
+                self.monitor.handle_sig(2, None, persist=False)
+            self.assertEqual(result.exception.code, 0)
+            mocks["save_seen"].assert_not_called()
+            mocks["persist_jar"].assert_not_called()
+            remove.assert_not_called()
+
+    def test_targets_explicit_exam_url_cannot_be_mislabeled_as_work(self):
+        item = make_notice("mislabel", "合成通知", kind="work")
+        exam_urls = (
+            "https://mooc1-api.chaoxing.com/exam-ans/exam/test/examcode/examnotes?examId=1",
+            "https://mooc1-api.chaoxing.com/examApi/intoexamorwork?workOrExam=exam",
+        )
+        item["attachment"] = json.loads(item["attachment"])
+        for url in exam_urls:
+            item["attachment"][0]["att_web"]["url"] = url
+            with self.subTest(url=url):
+                self.assertEqual(self.monitor._target_kind(item, url), "exam")
+        work_url = "https://mooc1-api.chaoxing.com/examApi/intoexamorwork?workOrExam=work"
+        item["attachment"][0]["att_web"]["url"] = work_url
+        self.assertEqual(self.monitor._target_kind(item, work_url), "work")
+
+    def test_notice_detail_transport_is_fixed_host_and_never_follows_redirects(self):
+        with self._runtime() as mocks:
+            response = MagicMock()
+            response.read.return_value = b'{"status":true,"msg":{"content":"fixture"}}'
+            opener = MagicMock()
+            opener.open.return_value.__enter__.return_value = response
+            mocks["build_opener"].side_effect = None
+            mocks["build_opener"].return_value = opener
+            with patch.object(self.monitor, "_JAR", {"auth": "fixture"}):
+                result = self.monitor._fetch_notice_detail("synthetic-uuid", {"referer": "https://example.invalid"})
+            self.assertEqual(result, {"content": "fixture"})
+            request = opener.open.call_args.args[0]
+            self.assertEqual(request.full_url,
+                "https://notice.chaoxing.com/pc/notice/synthetic-uuid/getNoticeDetail?sendTag=0")
+            self.assertEqual(request.get_header("Cookie"), "auth=fixture")
+            self.assertIsInstance(mocks["build_opener"].call_args.args[0],
+                                  self.monitor._NoticeDetailRedirectHandler)
+            with self.assertRaises(ValueError):
+                self.monitor._NoticeDetailRedirectHandler().redirect_request(
+                    request, None, 302, "Found", {}, "https://example.invalid")
+            opener.open.reset_mock()
+            for invalid in ("", None, "../bad", "bad?url=evil", "bad/uuid"):
+                self.assertEqual(self.monitor._fetch_notice_detail(invalid, {}), {})
+            opener.open.assert_not_called()
+
+    def test_entry_rejects_conflicting_initial_identity_before_any_request(self):
+        urls = (
+            "https://mooc1-api.chaoxing.com/exam-ans/exam/test/examcode/examnotes?examId=2&courseId=7&classId=9",
+            "https://mooc1-api.chaoxing.com/examApi/intoexamorwork?workOrExam=exam&taskrefId=2&courseId=7&classId=9",
+            "https://mooc1-api.chaoxing.com/exam-ans/exam/test/examcode/examnotes?examId=1&courseId=8&classId=9",
+        )
+        for url in urls:
+            with self.subTest(url=url), self._runtime() as mocks:
+                result = self.monitor._exam_entry_flow(
+                    {"url": url, "exam_identity": ["1", "7", "9"]}, {}, {})
+                self.assertEqual(result, {"phase": "terminal", "reason": "exam_identity_mismatch"})
+                mocks["_http_get"].assert_not_called()
+
+    def test_captcha_guard_stops_before_request_or_after_slow_recognition(self):
+        for decisions in ((False,), (True, True, False)):
+            with self.subTest(decisions=decisions), self._runtime():
+                calls = []
+                blob = self.monitor._probe_png(320, 160)
+
+                def captcha_call(path, *args):
+                    calls.append(path)
+                    if path == "get/conf":
+                        return {"t": 1700000000000}, ""
+                    if path == "get/verification/image":
+                        return {"token": "fixture", "imageVerificationVo": {"shadeImage": "image"}}, ""
+                    raise AssertionError("截止后不允许提交验证码 check")
+
+                guard = MagicMock(side_effect=decisions)
+                with patch.object(self.monitor, "_captcha_call", side_effect=captcha_call), patch.object(
+                    self.monitor, "_image_bytes", side_effect=lambda value, ref: blob if value else b""
+                ), patch.object(self.monitor, "_save_captcha_image"):
+                    result = self.monitor.captcha_solve(
+                        {"captchaId": "fixture"}, "https://mooc1-api.chaoxing.com/exam-ans/exam/test/examcode/examnotes",
+                        {"captcha_x": 20, "captcha_max_try": 1}, can_verify=guard)
+                self.assertEqual(result, "")
+                self.assertEqual(calls, [] if len(decisions) == 1 else ["get/conf", "get/verification/image"])
+                self.assertEqual(guard.call_count, len(decisions))
 
 
 if __name__ == "__main__":

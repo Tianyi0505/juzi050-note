@@ -1,0 +1,102 @@
+{
+  "说明": "任务书共有样例，空文本表示空串；不要求程序读取本 JSON。仍须补充边界测试。",
+  "cases": [
+    {
+      "regex": "a",
+      "accept": [
+        "a"
+      ],
+      "reject": [
+        "",
+        "b",
+        "aa"
+      ]
+    },
+    {
+      "regex": "a|b",
+      "accept": [
+        "a",
+        "b"
+      ],
+      "reject": [
+        "",
+        "ab",
+        "c"
+      ]
+    },
+    {
+      "regex": "ab",
+      "accept": [
+        "ab"
+      ],
+      "reject": [
+        "",
+        "a",
+        "b",
+        "ba",
+        "aba"
+      ]
+    },
+    {
+      "regex": "a*",
+      "accept": [
+        "",
+        "a",
+        "aa",
+        "aaaa"
+      ],
+      "reject": [
+        "b",
+        "ab",
+        "aaab"
+      ]
+    },
+    {
+      "regex": "(a|b)*",
+      "accept": [
+        "",
+        "a",
+        "b",
+        "ab",
+        "ba",
+        "aabb"
+      ],
+      "reject": [
+        "c",
+        "1ab",
+        "a1b"
+      ]
+    },
+    {
+      "regex": "(a|b)*abb",
+      "accept": [
+        "abb",
+        "aabb",
+        "bababb",
+        "ababb"
+      ],
+      "reject": [
+        "ab",
+        "abba",
+        "aab",
+        "abbb"
+      ]
+    },
+    {
+      "regex": "(ab|c)*",
+      "accept": [
+        "",
+        "ab",
+        "c",
+        "abc",
+        "ababc"
+      ],
+      "reject": [
+        "a",
+        "d",
+        "ac",
+        "abb"
+      ]
+    }
+  ]
+}

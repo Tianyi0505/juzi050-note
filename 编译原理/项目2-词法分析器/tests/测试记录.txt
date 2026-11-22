@@ -1,0 +1,124 @@
+项目2 词法分析器 测试记录
+
+=== 一、七组必做测试（状态数与语言判定）===
+
+--- T1  正则表达式: a ---
+states: NFA=2 DFA=2 MIN=2   期望 2/2/2  OK
+  词 "" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "a" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "b" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "aa" : NFA=0 DFA=0 MIN=0   三者一致
+
+--- T2  正则表达式: a|b ---
+states: NFA=6 DFA=3 MIN=2   期望 6/3/2  OK
+  词 "" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "a" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "b" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "c" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "ab" : NFA=0 DFA=0 MIN=0   三者一致
+
+--- T3  正则表达式: ab ---
+states: NFA=4 DFA=3 MIN=3   期望 4/3/3  OK
+  词 "ab" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "a" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "b" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "aab" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "abb" : NFA=0 DFA=0 MIN=0   三者一致
+
+--- T4  正则表达式: a* ---
+states: NFA=4 DFA=2 MIN=1   期望 4/2/1  OK
+  词 "" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "a" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "aa" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "aaa" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "b" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "ab" : NFA=0 DFA=0 MIN=0   三者一致
+
+--- T5  正则表达式: (a|b)* ---
+states: NFA=8 DFA=3 MIN=1   期望 8/3/1  OK
+  词 "" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "a" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "b" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "ab" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "ba" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "c" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "1ab" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "a1b" : NFA=0 DFA=0 MIN=0   三者一致
+
+--- T6  正则表达式: (a|b)*abb ---
+states: NFA=14 DFA=5 MIN=4   期望 14/5/4  OK
+  词 "abb" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "aabb" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "bababb" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "ababb" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "ab" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "abba" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "aab" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "abbb" : NFA=0 DFA=0 MIN=0   三者一致
+
+--- T7  正则表达式: (ab|c)* ---
+states: NFA=10 DFA=4 MIN=2   期望 10/4/2  OK
+  词 "" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "ab" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "c" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "abab" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "abc" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "ac" : NFA=0 DFA=0 MIN=0   三者一致
+  词 "ababab" : NFA=1 DFA=1 MIN=1   三者一致
+  词 "a" : NFA=0 DFA=0 MIN=0   三者一致
+
+七组状态数汇总: 全部符合预期
+
+=== 二、边界补测 ===
+
+--- E1  正则表达式: ε ---
+states: NFA=2 DFA=1 MIN=1
+  词 "" : 1 1 1
+  词 "a" : 0 0 0
+
+--- E2  正则表达式: ε* ---
+states: NFA=4 DFA=1 MIN=1
+  词 "" : 1 1 1
+  词 "a" : 0 0 0
+
+--- E3  正则表达式: (a*)* ---
+states: NFA=6 DFA=2 MIN=1
+  词 "" : 1 1 1
+  词 "a" : 1 1 1
+  词 "aa" : 1 1 1
+  词 "b" : 0 0 0
+
+--- E4  正则表达式: (a|b)(a|b) ---
+states: NFA=12 DFA=5 MIN=3
+  词 "aa" : 1 1 1
+  词 "ab" : 1 1 1
+  词 "ba" : 1 1 1
+  词 "bb" : 1 1 1
+  词 "a" : 0 0 0
+
+--- E5  正则表达式: (a|b)*abb(a|b)* ---
+states: NFA=22 DFA=9 MIN=4
+  词 "abb" : 1 1 1
+  词 "aabba" : 1 1 1
+  词 "ba" : 0 0 0
+
+=== 三、选项与健壮性 ===
+
+$ ./demo --nfa "a*" a b
+states: NFA=4
+"a": 1
+"b": 0
+
+$ ./demo --dfa "a*" a b
+states: NFA=4 DFA=2
+"a": 1 1
+"b": 0 0
+
+$ ./demo ab x a
+states: NFA=4 DFA=3 MIN=3
+"x": 0 0 0
+"a": 0 0 0
+
+$ ./check_environment
+Auxiliary check passed; core algorithms are NOT checked.
+退出码: 0

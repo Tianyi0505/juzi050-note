@@ -1,0 +1,517 @@
+项目3 语法分析器 测试记录
+
+=== 一、3.1 左递归消除 ===
+
+--- 31-1  direct E ---
+$ ./lab direct ../文法/31-1.g E
+%nonterm E T R
+%token + id
+%start E
+E -> T R
+R -> + T R
+R -> ε
+T -> id
+[exit] 0
+
+--- 31-1  leftrec ---
+$ ./lab leftrec ../文法/31-1.g
+%nonterm E T R
+%token + id
+%start E
+E -> T R
+R -> + T R
+R -> ε
+T -> id
+[exit] 0
+
+--- 31-2  direct E ---
+$ ./lab direct ../文法/31-2.g E
+%nonterm E T R
+%token + - id
+%start E
+E -> T R
+R -> + T R
+R -> - T R
+R -> ε
+T -> id
+[exit] 0
+
+--- 31-2  leftrec ---
+$ ./lab leftrec ../文法/31-2.g
+%nonterm E T R
+%token + - id
+%start E
+E -> T R
+R -> + T R
+R -> - T R
+R -> ε
+T -> id
+[exit] 0
+
+--- 31-3  direct A ---
+$ ./lab direct ../文法/31-3.g A
+%nonterm A B
+%token a b
+%start A
+A -> B a
+A -> b
+B -> A b
+B -> a
+[exit] 0
+
+--- 31-3  leftrec ---
+$ ./lab leftrec ../文法/31-3.g
+%nonterm A B R
+%token a b
+%start A
+A -> B a
+A -> b
+B -> b b R
+B -> a R
+R -> a b R
+R -> ε
+[exit] 0
+
+--- 31-4  direct S ---
+$ ./lab direct ../文法/31-4.g S
+%nonterm S A B
+%token a b
+%start S
+S -> A
+S -> B
+A -> S a
+A -> a
+B -> S b
+B -> b
+[exit] 0
+
+--- 31-4  leftrec ---
+$ ./lab leftrec ../文法/31-4.g
+%nonterm S A B R R1
+%token a b
+%start S
+S -> A
+S -> B
+A -> B a R
+A -> a R
+R -> a R
+R -> ε
+B -> a R b R1
+B -> b R1
+R1 -> a R b R1
+R1 -> b R1
+R1 -> ε
+[exit] 0
+
+--- 31-5  direct A ---
+$ ./lab direct ../文法/31-5.g A
+%nonterm A R
+%token a
+%start A
+A -> R
+R -> a R
+R -> ε
+[exit] 0
+
+--- 31-5  leftrec ---
+$ ./lab leftrec ../文法/31-5.g
+[stderr] outside supported scope
+[exit] 4
+
+--- 31-6  direct E ---
+$ ./lab direct ../文法/31-6.g E
+%nonterm E T F R
+%token ( ) * + - / id
+%start E
+E -> T R
+R -> + T R
+R -> - T R
+R -> ε
+T -> T * F
+T -> T / F
+T -> F
+F -> ( E )
+F -> id
+[exit] 0
+
+--- 31-6  leftrec ---
+$ ./lab leftrec ../文法/31-6.g
+%nonterm E T F R R1
+%token ( ) * + - / id
+%start E
+E -> T R
+R -> + T R
+R -> - T R
+R -> ε
+T -> F R1
+R1 -> * F R1
+R1 -> / F R1
+R1 -> ε
+F -> ( E )
+F -> id
+[exit] 0
+
+--- 31-7  direct A ---
+$ ./lab direct ../文法/31-7.g A
+%nonterm A
+%token
+%start A
+[exit] 0
+
+--- 31-7  leftrec ---
+$ ./lab leftrec ../文法/31-7.g
+[stderr] outside supported scope
+[exit] 4
+
+=== 二、3.2 左公共因子提取 ===
+
+--- 32-1 ---
+$ ./lab factor ../文法/32-1.g
+%nonterm S E R
+%token cond else if other then
+%start S
+S -> if E then S R
+R -> ε
+R -> else S
+S -> other
+E -> cond
+[exit] 0
+
+--- 32-2 ---
+$ ./lab factor ../文法/32-2.g
+%nonterm S R
+%token a b c d
+%start S
+S -> a R
+R -> b
+R -> c
+R -> d
+[exit] 0
+
+--- 32-3 ---
+$ ./lab factor ../文法/32-3.g
+%nonterm S R R1
+%token a b c d e
+%start S
+S -> a R1
+R1 -> b R
+R1 -> e
+R -> c
+R -> d
+[exit] 0
+
+--- 32-4 ---
+$ ./lab factor ../文法/32-4.g
+%nonterm S R
+%token a b
+%start S
+S -> a R
+R -> b
+R -> ε
+[exit] 0
+
+--- 32-5 ---
+$ ./lab factor ../文法/32-5.g
+%nonterm S R R1
+%token a b c
+%start S
+S -> a R1
+R1 -> b R
+R1 -> ε
+R -> c
+R -> ε
+[exit] 0
+
+--- 32-6 ---
+$ ./lab factor ../文法/32-6.g
+%nonterm S R
+%token a b c
+%start S
+S -> a R
+R -> a
+R -> b
+S -> c
+[exit] 0
+
+--- 32-7 ---
+$ ./lab factor ../文法/32-7.g
+%nonterm S
+%token a b c
+%start S
+S -> a
+S -> b
+S -> c
+[exit] 0
+
+=== 三、3.3 FIRST / FOLLOW / SELECT ===
+
+--- 33-1 ---
+$ ./lab sets ../文法/33-1.g
+FIRST(E)={(, id} FOLLOW(E)={), +, $}
+FIRST(T)={(, id} FOLLOW(T)={), *, +, $}
+FIRST(F)={(, id} FOLLOW(F)={), *, +, $}
+SELECT[0]={(, id}
+SELECT[1]={(, id}
+SELECT[2]={(, id}
+SELECT[3]={(, id}
+SELECT[4]={(}
+SELECT[5]={id}
+[exit] 0
+
+--- 33-2 ---
+$ ./lab sets ../文法/33-2.g
+FIRST(S)={a, b} + epsilon FOLLOW(S)={$}
+FIRST(A)={a} + epsilon FOLLOW(A)={b, $}
+FIRST(B)={b} + epsilon FOLLOW(B)={$}
+SELECT[0]={a, b, $}
+SELECT[1]={a}
+SELECT[2]={b, $}
+SELECT[3]={b}
+SELECT[4]={$}
+[exit] 0
+
+--- 33-3 ---
+$ ./lab sets ../文法/33-3.g
+FIRST(S)={a, b} FOLLOW(S)={$}
+FIRST(A)={a} + epsilon FOLLOW(A)={a, b}
+SELECT[0]={a, b}
+SELECT[1]={b}
+SELECT[2]={a}
+SELECT[3]={a, b}
+[exit] 0
+
+--- 33-4 ---
+$ ./lab sets ../文法/33-4.g
+FIRST(S)={a} + epsilon FOLLOW(S)={$}
+SELECT[0]={a}
+SELECT[1]={$}
+[exit] 0
+
+--- 33-5 ---
+$ ./lab sets ../文法/33-5.g
+FIRST(E)={(, id} FOLLOW(E)={), $}
+FIRST(R)={+} + epsilon FOLLOW(R)={), $}
+FIRST(T)={(, id} FOLLOW(T)={), +, $}
+FIRST(Q)={*} + epsilon FOLLOW(Q)={), +, $}
+FIRST(F)={(, id} FOLLOW(F)={), *, +, $}
+SELECT[0]={(, id}
+SELECT[1]={+}
+SELECT[2]={), $}
+SELECT[3]={(, id}
+SELECT[4]={*}
+SELECT[5]={), +, $}
+SELECT[6]={(}
+SELECT[7]={id}
+[exit] 0
+
+--- 33-6 ---
+$ ./lab sets ../文法/33-6.g
+FIRST(S)={a, b, c} FOLLOW(S)={$}
+FIRST(A)={a, c} FOLLOW(A)={$}
+FIRST(B)={b, c} FOLLOW(B)={$}
+FIRST(C)={c} + epsilon FOLLOW(C)={a, b}
+SELECT[0]={a, c}
+SELECT[1]={b, c}
+SELECT[2]={a, c}
+SELECT[3]={b, c}
+SELECT[4]={c}
+SELECT[5]={a, b}
+[exit] 0
+
+--- 33-7 ---
+$ ./lab sets ../文法/33-7.g
+FIRST(S)={b} FOLLOW(S)={a, $}
+SELECT[0]={b}
+SELECT[1]={b}
+[exit] 0
+
+=== 四、3.4 LL(1) 判定与表驱动分析 ===
+
+--- 34-1  输入: id + id * id ---
+$ ./lab ll1 ../文法/34-1.g id + id * id
+stack $E  input id + id * id $  use E -> T R
+stack $RT  input id + id * id $  use T -> F Q
+stack $RQF  input id + id * id $  use F -> id
+stack $RQid  input id + id * id $  match
+stack $RQ  input + id * id $  use Q -> ε
+stack $R  input + id * id $  use R -> + T R
+stack $RT+  input + id * id $  match
+stack $RT  input id * id $  use T -> F Q
+stack $RQF  input id * id $  use F -> id
+stack $RQid  input id * id $  match
+stack $RQ  input * id $  use Q -> * F Q
+stack $RQF*  input * id $  match
+stack $RQF  input id $  use F -> id
+stack $RQid  input id $  match
+stack $RQ  input $  use Q -> ε
+stack $R  input $  use R -> ε
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-1  输入: id id ---
+$ ./lab ll1 ../文法/34-1.g id id
+stack $E  input id id $  use E -> T R
+stack $RT  input id id $  use T -> F Q
+stack $RQF  input id id $  use F -> id
+stack $RQid  input id id $  match
+stack $RQ  input id $  no production
+REJECT
+[stderr] syntax rejected
+[exit] 6
+
+--- 34-2  输入: 空串 ---
+$ ./lab ll1 ../文法/34-2.g
+stack $S  input $  use S -> A B
+stack $BA  input $  use A -> ε
+stack $B  input $  use B -> ε
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-2  输入: a ---
+$ ./lab ll1 ../文法/34-2.g a
+stack $S  input a $  use S -> A B
+stack $BA  input a $  use A -> a
+stack $Ba  input a $  match
+stack $B  input $  use B -> ε
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-2  输入: b ---
+$ ./lab ll1 ../文法/34-2.g b
+stack $S  input b $  use S -> A B
+stack $BA  input b $  use A -> ε
+stack $B  input b $  use B -> b
+stack $b  input b $  match
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-2  输入: a b ---
+$ ./lab ll1 ../文法/34-2.g a b
+stack $S  input a b $  use S -> A B
+stack $BA  input a b $  use A -> a
+stack $Ba  input a b $  match
+stack $B  input b $  use B -> b
+stack $b  input b $  match
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-2  输入: a a ---
+$ ./lab ll1 ../文法/34-2.g a a
+stack $S  input a a $  use S -> A B
+stack $BA  input a a $  use A -> a
+stack $Ba  input a a $  match
+stack $B  input a $  no production
+REJECT
+[stderr] syntax rejected
+[exit] 6
+
+--- 34-3  输入: a a ---
+$ ./lab ll1 ../文法/34-3.g a a
+[stderr] conflict [S,a]: P0 vs P1
+conflict [S,a]: P0 vs P2
+LL(1) conflict
+[exit] 5
+
+--- 34-4  输入: 空串 ---
+$ ./lab ll1 ../文法/34-4.g
+stack $S  input $  use S -> ε
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-4  输入: a ---
+$ ./lab ll1 ../文法/34-4.g a
+stack $S  input a $  use S -> a
+stack $a  input a $  match
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-4  输入: a a ---
+$ ./lab ll1 ../文法/34-4.g a a
+stack $S  input a a $  use S -> a
+stack $a  input a a $  match
+stack $  input a $  early end
+REJECT
+[stderr] syntax rejected
+[exit] 6
+
+--- 34-5  输入: a a b b ---
+$ ./lab ll1 ../文法/34-5.g a a b b
+stack $S  input a a b b $  use S -> a S b S
+stack $SbSa  input a a b b $  match
+stack $SbS  input a b b $  use S -> a S b S
+stack $SbSbSa  input a b b $  match
+stack $SbSbS  input b b $  use S -> ε
+stack $SbSb  input b b $  match
+stack $SbS  input b $  use S -> ε
+stack $Sb  input b $  match
+stack $S  input $  use S -> ε
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-5  输入: a b a b ---
+$ ./lab ll1 ../文法/34-5.g a b a b
+stack $S  input a b a b $  use S -> a S b S
+stack $SbSa  input a b a b $  match
+stack $SbS  input b a b $  use S -> ε
+stack $Sb  input b a b $  match
+stack $S  input a b $  use S -> a S b S
+stack $SbSa  input a b $  match
+stack $SbS  input b $  use S -> ε
+stack $Sb  input b $  match
+stack $S  input $  use S -> ε
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-5  输入: b a ---
+$ ./lab ll1 ../文法/34-5.g b a
+stack $S  input b a $  use S -> ε
+stack $  input b a $  early end
+REJECT
+[stderr] syntax rejected
+[exit] 6
+
+--- 34-6  输入: other ---
+$ ./lab ll1 ../文法/34-6.g other
+[stderr] conflict [X,else]: P2 vs P3
+LL(1) conflict
+[exit] 5
+
+--- 34-7  输入: id - id + id ---
+$ ./lab ll1 ../文法/34-7.g id - id + id
+stack $E  input id - id + id $  use E -> T R
+stack $RT  input id - id + id $  use T -> id
+stack $Rid  input id - id + id $  match
+stack $R  input - id + id $  use R -> - T R
+stack $RT-  input - id + id $  match
+stack $RT  input id + id $  use T -> id
+stack $Rid  input id + id $  match
+stack $R  input + id $  use R -> + T R
+stack $RT+  input + id $  match
+stack $RT  input id $  use T -> id
+stack $Rid  input id $  match
+stack $R  input $  use R -> ε
+stack $  input $  accept
+ACCEPT
+[exit] 0
+
+--- 34-7  输入: id + ---
+$ ./lab ll1 ../文法/34-7.g id +
+stack $E  input id + $  use E -> T R
+stack $RT  input id + $  use T -> id
+stack $Rid  input id + $  match
+stack $R  input + $  use R -> + T R
+stack $RT+  input + $  match
+stack $RT  input $  no production
+REJECT
+[stderr] syntax rejected
+[exit] 6
+
