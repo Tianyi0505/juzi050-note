@@ -1,0 +1,17 @@
+int calls = 0;
+
+int mark() {
+    calls = calls + 1;
+    return 1;
+}
+
+int main() {
+    if (0 && mark()) {
+        putint(100);
+    }
+    if (1 || mark()) {
+        putint(calls);
+    }
+    putch(10);
+    return calls;
+}

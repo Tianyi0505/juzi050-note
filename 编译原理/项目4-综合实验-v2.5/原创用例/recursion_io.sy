@@ -1,0 +1,12 @@
+int sumdown(int n) {
+    if (n <= 0) return 0;
+    return n + sumdown(n - 1);
+}
+
+int main() {
+    int n = getint();
+    int total = sumdown(n);
+    putint(total);
+    putch(10);
+    return total - 15;
+}

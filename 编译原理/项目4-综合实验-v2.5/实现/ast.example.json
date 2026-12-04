@@ -1,0 +1,592 @@
+{
+  "tag": "program",
+  "line": 1,
+  "column": 1,
+  "data": {
+    "items": [
+      {
+        "tag": "function",
+        "line": 1,
+        "column": 1,
+        "data": {
+          "name": "sum",
+          "ret": "float",
+          "params": [
+            {
+              "tag": "param",
+              "line": 1,
+              "column": 17,
+              "data": {
+                "name": "a",
+                "base": "float",
+                "dims": [
+                  null,
+                  {
+                    "tag": "number",
+                    "line": 1,
+                    "column": 21,
+                    "data": {
+                      "value": 3,
+                      "base": "int"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "tag": "param",
+              "line": 1,
+              "column": 28,
+              "data": {
+                "name": "n",
+                "base": "int",
+                "dims": []
+              }
+            }
+          ],
+          "body": {
+            "tag": "block",
+            "line": 1,
+            "column": 30,
+            "data": {
+              "items": [
+                {
+                  "tag": "decl",
+                  "line": 1,
+                  "column": 35,
+                  "data": {
+                    "name": "i",
+                    "base": "int",
+                    "const": false,
+                    "dims": [],
+                    "init": {
+                      "tag": "number",
+                      "line": 1,
+                      "column": 37,
+                      "data": {
+                        "value": 0,
+                        "base": "int"
+                      }
+                    }
+                  }
+                },
+                {
+                  "tag": "decl",
+                  "line": 1,
+                  "column": 39,
+                  "data": {
+                    "name": "j",
+                    "base": "int",
+                    "const": false,
+                    "dims": [],
+                    "init": null
+                  }
+                },
+                {
+                  "tag": "decl",
+                  "line": 1,
+                  "column": 47,
+                  "data": {
+                    "name": "s",
+                    "base": "float",
+                    "const": false,
+                    "dims": [],
+                    "init": {
+                      "tag": "number",
+                      "line": 1,
+                      "column": 49,
+                      "data": {
+                        "value": 0,
+                        "base": "int"
+                      }
+                    }
+                  }
+                },
+                {
+                  "tag": "while",
+                  "line": 1,
+                  "column": 51,
+                  "data": {
+                    "cond": {
+                      "tag": "binary",
+                      "line": 1,
+                      "column": 58,
+                      "data": {
+                        "op": "<",
+                        "left": {
+                          "tag": "var",
+                          "line": 1,
+                          "column": 57,
+                          "data": {
+                            "name": "i",
+                            "indexes": []
+                          }
+                        },
+                        "right": {
+                          "tag": "var",
+                          "line": 1,
+                          "column": 59,
+                          "data": {
+                            "name": "n",
+                            "indexes": []
+                          }
+                        }
+                      }
+                    },
+                    "body": {
+                      "tag": "block",
+                      "line": 1,
+                      "column": 61,
+                      "data": {
+                        "items": [
+                          {
+                            "tag": "assign",
+                            "line": 1,
+                            "column": 62,
+                            "data": {
+                              "target": {
+                                "tag": "var",
+                                "line": 1,
+                                "column": 62,
+                                "data": {
+                                  "name": "j",
+                                  "indexes": []
+                                }
+                              },
+                              "value": {
+                                "tag": "number",
+                                "line": 1,
+                                "column": 64,
+                                "data": {
+                                  "value": 0,
+                                  "base": "int"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "tag": "while",
+                            "line": 1,
+                            "column": 66,
+                            "data": {
+                              "cond": {
+                                "tag": "binary",
+                                "line": 1,
+                                "column": 73,
+                                "data": {
+                                  "op": "<",
+                                  "left": {
+                                    "tag": "var",
+                                    "line": 1,
+                                    "column": 72,
+                                    "data": {
+                                      "name": "j",
+                                      "indexes": []
+                                    }
+                                  },
+                                  "right": {
+                                    "tag": "number",
+                                    "line": 1,
+                                    "column": 74,
+                                    "data": {
+                                      "value": 3,
+                                      "base": "int"
+                                    }
+                                  }
+                                }
+                              },
+                              "body": {
+                                "tag": "block",
+                                "line": 1,
+                                "column": 76,
+                                "data": {
+                                  "items": [
+                                    {
+                                      "tag": "assign",
+                                      "line": 1,
+                                      "column": 77,
+                                      "data": {
+                                        "target": {
+                                          "tag": "var",
+                                          "line": 1,
+                                          "column": 77,
+                                          "data": {
+                                            "name": "s",
+                                            "indexes": []
+                                          }
+                                        },
+                                        "value": {
+                                          "tag": "binary",
+                                          "line": 1,
+                                          "column": 80,
+                                          "data": {
+                                            "op": "+",
+                                            "left": {
+                                              "tag": "var",
+                                              "line": 1,
+                                              "column": 79,
+                                              "data": {
+                                                "name": "s",
+                                                "indexes": []
+                                              }
+                                            },
+                                            "right": {
+                                              "tag": "var",
+                                              "line": 1,
+                                              "column": 81,
+                                              "data": {
+                                                "name": "a",
+                                                "indexes": [
+                                                  {
+                                                    "tag": "var",
+                                                    "line": 1,
+                                                    "column": 83,
+                                                    "data": {
+                                                      "name": "i",
+                                                      "indexes": []
+                                                    }
+                                                  },
+                                                  {
+                                                    "tag": "var",
+                                                    "line": 1,
+                                                    "column": 86,
+                                                    "data": {
+                                                      "name": "j",
+                                                      "indexes": []
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "tag": "assign",
+                                      "line": 1,
+                                      "column": 89,
+                                      "data": {
+                                        "target": {
+                                          "tag": "var",
+                                          "line": 1,
+                                          "column": 89,
+                                          "data": {
+                                            "name": "j",
+                                            "indexes": []
+                                          }
+                                        },
+                                        "value": {
+                                          "tag": "binary",
+                                          "line": 1,
+                                          "column": 92,
+                                          "data": {
+                                            "op": "+",
+                                            "left": {
+                                              "tag": "var",
+                                              "line": 1,
+                                              "column": 91,
+                                              "data": {
+                                                "name": "j",
+                                                "indexes": []
+                                              }
+                                            },
+                                            "right": {
+                                              "tag": "number",
+                                              "line": 1,
+                                              "column": 93,
+                                              "data": {
+                                                "value": 1,
+                                                "base": "int"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "tag": "assign",
+                            "line": 1,
+                            "column": 96,
+                            "data": {
+                              "target": {
+                                "tag": "var",
+                                "line": 1,
+                                "column": 96,
+                                "data": {
+                                  "name": "i",
+                                  "indexes": []
+                                }
+                              },
+                              "value": {
+                                "tag": "binary",
+                                "line": 1,
+                                "column": 99,
+                                "data": {
+                                  "op": "+",
+                                  "left": {
+                                    "tag": "var",
+                                    "line": 1,
+                                    "column": 98,
+                                    "data": {
+                                      "name": "i",
+                                      "indexes": []
+                                    }
+                                  },
+                                  "right": {
+                                    "tag": "number",
+                                    "line": 1,
+                                    "column": 100,
+                                    "data": {
+                                      "value": 1,
+                                      "base": "int"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "tag": "return",
+                  "line": 1,
+                  "column": 103,
+                  "data": {
+                    "value": {
+                      "tag": "var",
+                      "line": 1,
+                      "column": 110,
+                      "data": {
+                        "name": "s",
+                        "indexes": []
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "tag": "function",
+        "line": 1,
+        "column": 114,
+        "data": {
+          "name": "main",
+          "ret": "int",
+          "params": [],
+          "body": {
+            "tag": "block",
+            "line": 1,
+            "column": 124,
+            "data": {
+              "items": [
+                {
+                  "tag": "decl",
+                  "line": 1,
+                  "column": 131,
+                  "data": {
+                    "name": "a",
+                    "base": "float",
+                    "const": false,
+                    "dims": [
+                      {
+                        "tag": "number",
+                        "line": 1,
+                        "column": 133,
+                        "data": {
+                          "value": 2,
+                          "base": "int"
+                        }
+                      },
+                      {
+                        "tag": "number",
+                        "line": 1,
+                        "column": 136,
+                        "data": {
+                          "value": 3,
+                          "base": "int"
+                        }
+                      }
+                    ],
+                    "init": {
+                      "tag": "init",
+                      "line": 1,
+                      "column": 139,
+                      "data": {
+                        "items": [
+                          {
+                            "tag": "init",
+                            "line": 1,
+                            "column": 140,
+                            "data": {
+                              "items": [
+                                {
+                                  "tag": "number",
+                                  "line": 1,
+                                  "column": 141,
+                                  "data": {
+                                    "value": 1.5,
+                                    "base": "float"
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "tag": "init",
+                            "line": 1,
+                            "column": 146,
+                            "data": {
+                              "items": [
+                                {
+                                  "tag": "number",
+                                  "line": 1,
+                                  "column": 147,
+                                  "data": {
+                                    "value": 2.5,
+                                    "base": "float"
+                                  }
+                                },
+                                {
+                                  "tag": "number",
+                                  "line": 1,
+                                  "column": 151,
+                                  "data": {
+                                    "value": 3,
+                                    "base": "int"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "tag": "decl",
+                  "line": 1,
+                  "column": 161,
+                  "data": {
+                    "name": "x",
+                    "base": "float",
+                    "const": false,
+                    "dims": [],
+                    "init": {
+                      "tag": "call",
+                      "line": 1,
+                      "column": 163,
+                      "data": {
+                        "name": "sum",
+                        "args": [
+                          {
+                            "tag": "var",
+                            "line": 1,
+                            "column": 167,
+                            "data": {
+                              "name": "a",
+                              "indexes": []
+                            }
+                          },
+                          {
+                            "tag": "number",
+                            "line": 1,
+                            "column": 169,
+                            "data": {
+                              "value": 2,
+                              "base": "int"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "tag": "exprstmt",
+                  "line": 1,
+                  "column": 172,
+                  "data": {
+                    "value": {
+                      "tag": "call",
+                      "line": 1,
+                      "column": 172,
+                      "data": {
+                        "name": "putfloat",
+                        "args": [
+                          {
+                            "tag": "var",
+                            "line": 1,
+                            "column": 181,
+                            "data": {
+                              "name": "x",
+                              "indexes": []
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "tag": "exprstmt",
+                  "line": 1,
+                  "column": 184,
+                  "data": {
+                    "value": {
+                      "tag": "call",
+                      "line": 1,
+                      "column": 184,
+                      "data": {
+                        "name": "putch",
+                        "args": [
+                          {
+                            "tag": "number",
+                            "line": 1,
+                            "column": 190,
+                            "data": {
+                              "value": 10,
+                              "base": "int"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "tag": "return",
+                  "line": 1,
+                  "column": 194,
+                  "data": {
+                    "value": {
+                      "tag": "number",
+                      "line": 1,
+                      "column": 201,
+                      "data": {
+                        "value": 0,
+                        "base": "int"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+int f(int a[][3]){return 0;} int main(){int b[2][4];return f(b);}

@@ -1,0 +1,11 @@
+float blend(float x, int y) {
+    return x * 2.0 + y;
+}
+
+int main() {
+    float value = blend(1.25, 3);
+    int rounded_down = value;
+    putint(rounded_down);
+    putch(10);
+    return 0;
+}

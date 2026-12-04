@@ -1,0 +1,79 @@
+{
+  "compiler": "gcc (x86_64-win32-seh-rev0, Built by MinGW-Builds project) 15.2.0",
+  "platform": "win32",
+  "library": "学生配套/sylib-mini.c",
+  "cases": [
+    {
+      "case": "arith_bases",
+      "expected_exit": 5,
+      "compile_exit": 0,
+      "compile_stderr": "",
+      "actual_exit": 5,
+      "actual_stdout_raw_hex": "33350d0a",
+      "expected_stdout_hex": "33350a",
+      "actual_stderr_raw_hex": "",
+      "stdout_newline_normalized": "35\n",
+      "passed": true
+    },
+    {
+      "case": "branch_loop",
+      "expected_exit": 0,
+      "compile_exit": 0,
+      "compile_stderr": "",
+      "actual_exit": 0,
+      "actual_stdout_raw_hex": "31360d0a",
+      "expected_stdout_hex": "31360a",
+      "actual_stderr_raw_hex": "",
+      "stdout_newline_normalized": "16\n",
+      "passed": true
+    },
+    {
+      "case": "recursion_io",
+      "expected_exit": 0,
+      "compile_exit": 0,
+      "compile_stderr": "",
+      "actual_exit": 0,
+      "actual_stdout_raw_hex": "31350d0a",
+      "expected_stdout_hex": "31350a",
+      "actual_stderr_raw_hex": "",
+      "stdout_newline_normalized": "15\n",
+      "passed": true
+    },
+    {
+      "case": "matrix_scope",
+      "expected_exit": 0,
+      "compile_exit": 0,
+      "compile_stderr": "",
+      "actual_exit": 0,
+      "actual_stdout_raw_hex": "393920360d0a",
+      "expected_stdout_hex": "393920360a",
+      "actual_stderr_raw_hex": "",
+      "stdout_newline_normalized": "99 6\n",
+      "passed": true
+    },
+    {
+      "case": "float_mix",
+      "expected_exit": 0,
+      "compile_exit": 0,
+      "compile_stderr": "",
+      "actual_exit": 0,
+      "actual_stdout_raw_hex": "350d0a",
+      "expected_stdout_hex": "350a",
+      "actual_stderr_raw_hex": "",
+      "stdout_newline_normalized": "5\n",
+      "passed": true
+    },
+    {
+      "case": "short_circuit",
+      "expected_exit": 0,
+      "compile_exit": 0,
+      "compile_stderr": "",
+      "actual_exit": 0,
+      "actual_stdout_raw_hex": "300d0a",
+      "expected_stdout_hex": "300a",
+      "actual_stderr_raw_hex": "",
+      "stdout_newline_normalized": "0\n",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,355 @@
+{
+  "summary": {
+    "published-positive": {
+      "passed": 10,
+      "total": 10
+    },
+    "original-positive": {
+      "passed": 6,
+      "total": 6
+    },
+    "added-positive": {
+      "passed": 9,
+      "total": 9
+    },
+    "negative": {
+      "passed": 21,
+      "total": 21
+    },
+    "ir-negative": {
+      "passed": 5,
+      "total": 5
+    }
+  },
+  "cases": [
+    {
+      "case": "const_break.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 1
+    },
+    {
+      "case": "conversion.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 1
+    },
+    {
+      "case": "factorial.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 2
+    },
+    {
+      "case": "float_array.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 2
+    },
+    {
+      "case": "getint_demo.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 2
+    },
+    {
+      "case": "global_zero.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 1
+    },
+    {
+      "case": "io_numbers.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 1
+    },
+    {
+      "case": "max_min.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 1
+    },
+    {
+      "case": "short_circuit.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 2
+    },
+    {
+      "case": "sum_array.sy",
+      "group": "published-positive",
+      "ok": true,
+      "functions": 1
+    },
+    {
+      "case": "arith_bases.sy",
+      "group": "original-positive",
+      "ok": true
+    },
+    {
+      "case": "branch_loop.sy",
+      "group": "original-positive",
+      "ok": true
+    },
+    {
+      "case": "float_mix.sy",
+      "group": "original-positive",
+      "ok": true
+    },
+    {
+      "case": "matrix_scope.sy",
+      "group": "original-positive",
+      "ok": true
+    },
+    {
+      "case": "recursion_io.sy",
+      "group": "original-positive",
+      "ok": true
+    },
+    {
+      "case": "short_circuit.sy",
+      "group": "original-positive",
+      "ok": true
+    },
+    {
+      "case": "numeric-bases",
+      "group": "added-positive",
+      "ok": true
+    },
+    {
+      "case": "nested-condition",
+      "group": "added-positive",
+      "ok": true
+    },
+    {
+      "case": "nested-array-init",
+      "group": "added-positive",
+      "ok": true
+    },
+    {
+      "case": "global-zero",
+      "group": "added-positive",
+      "ok": true
+    },
+    {
+      "case": "recursive-later-function",
+      "group": "added-positive",
+      "ok": true
+    },
+    {
+      "case": "float-conversion",
+      "group": "added-positive",
+      "ok": true
+    },
+    {
+      "case": "while-continue-break",
+      "group": "added-positive",
+      "ok": true
+    },
+    {
+      "case": "inner-scope",
+      "group": "added-positive",
+      "ok": true
+    },
+    {
+      "case": "array-param",
+      "group": "added-positive",
+      "ok": true
+    },
+    {
+      "case": "1-undefined-variable",
+      "group": "negative",
+      "ok": true,
+      "expected": "1",
+      "actual": "1",
+      "position": "1:19"
+    },
+    {
+      "case": "2-repeated-variable",
+      "group": "negative",
+      "ok": true,
+      "expected": "2",
+      "actual": "2",
+      "position": "1:22"
+    },
+    {
+      "case": "3-undefined-function",
+      "group": "negative",
+      "ok": true,
+      "expected": "3",
+      "actual": "3",
+      "position": "1:19"
+    },
+    {
+      "case": "4-repeated-function",
+      "group": "negative",
+      "ok": true,
+      "expected": "4",
+      "actual": "4",
+      "position": "1:20"
+    },
+    {
+      "case": "5-variable-called",
+      "group": "negative",
+      "ok": true,
+      "expected": "5",
+      "actual": "5",
+      "position": "1:25"
+    },
+    {
+      "case": "6-function-as-value",
+      "group": "negative",
+      "ok": true,
+      "expected": "6",
+      "actual": "6",
+      "position": "1:38"
+    },
+    {
+      "case": "7-float-index",
+      "group": "negative",
+      "ok": true,
+      "expected": "7",
+      "actual": "7",
+      "position": "1:30"
+    },
+    {
+      "case": "8-scalar-index",
+      "group": "negative",
+      "ok": true,
+      "expected": "8",
+      "actual": "8",
+      "position": "1:25"
+    },
+    {
+      "case": "9-argument-count",
+      "group": "negative",
+      "ok": true,
+      "expected": "9",
+      "actual": "9",
+      "position": "1:43"
+    },
+    {
+      "case": "9-array-argument-shape",
+      "group": "negative",
+      "ok": true,
+      "expected": "9",
+      "actual": "9",
+      "position": "1:62"
+    },
+    {
+      "case": "10-return-value",
+      "group": "negative",
+      "ok": true,
+      "expected": "10",
+      "actual": "10",
+      "position": "1:10"
+    },
+    {
+      "case": "11-float-modulo",
+      "group": "negative",
+      "ok": true,
+      "expected": "11",
+      "actual": "11",
+      "position": "1:22"
+    },
+    {
+      "case": "12-assign-array",
+      "group": "negative",
+      "ok": true,
+      "expected": "12",
+      "actual": "12",
+      "position": "1:21"
+    },
+    {
+      "case": "13-const-assignment",
+      "group": "negative",
+      "ok": true,
+      "expected": "13",
+      "actual": "13",
+      "position": "1:26"
+    },
+    {
+      "case": "13-break",
+      "group": "negative",
+      "ok": true,
+      "expected": "13",
+      "actual": "13",
+      "position": "1:12"
+    },
+    {
+      "case": "13-dimension",
+      "group": "negative",
+      "ok": true,
+      "expected": "13",
+      "actual": "13",
+      "position": "1:18"
+    },
+    {
+      "case": "A-invalid",
+      "group": "negative",
+      "ok": true,
+      "expected": "A",
+      "actual": "A",
+      "position": "1:12"
+    },
+    {
+      "case": "A-unclosed-comment",
+      "group": "negative",
+      "ok": true,
+      "expected": "A",
+      "actual": "A",
+      "position": "1:12"
+    },
+    {
+      "case": "A-bad-octal",
+      "group": "negative",
+      "ok": true,
+      "expected": "A",
+      "actual": "A",
+      "position": "1:19"
+    },
+    {
+      "case": "B-invalid",
+      "group": "negative",
+      "ok": true,
+      "expected": "B",
+      "actual": "B",
+      "position": "1:18"
+    },
+    {
+      "case": "B-exp-vs-cond",
+      "group": "negative",
+      "ok": true,
+      "expected": "B",
+      "actual": "B",
+      "position": "1:20"
+    },
+    {
+      "case": "missing-label",
+      "group": "ir-negative",
+      "ok": true
+    },
+    {
+      "case": "undefined-value",
+      "group": "ir-negative",
+      "ok": true
+    },
+    {
+      "case": "unknown-call",
+      "group": "ir-negative",
+      "ok": true
+    },
+    {
+      "case": "wrong-typed-return",
+      "group": "ir-negative",
+      "ok": true
+    },
+    {
+      "case": "wrong-typed-binary",
+      "group": "ir-negative",
+      "ok": true
+    }
+  ],
+  "note": "仅前端接受/拒绝及 IR 结构验证；未执行生成 IR，不代表运行结果正确。"
+}

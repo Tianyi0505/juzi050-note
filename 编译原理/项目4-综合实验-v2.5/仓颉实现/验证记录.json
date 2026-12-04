@@ -1,0 +1,737 @@
+{
+    "build":  {
+                  "command":  "cjc main.cj semantic.cj -o build/frontend.exe",
+                  "version":  "Cangjie Compiler: 1.3.0-alpha.20261025001053 (cjnative)",
+                  "status":  "passed",
+                  "note":  "Windows x86_64-w64-mingw32，实际运行 cjc.exe 与仓颉 frontend.exe；测试只验证前端阶段/非执行 IR，不比对 SysY 的 .out 运行结果。"
+              },
+    "tests":  [
+                  {
+                      "name":  "公开/const_break.sy",
+                      "source":  "学生配套/testbench/testcases/student/const_break.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: @N = alloc : int\n1:  = store @N 5 : int\n1: main = function : int\n1: %s1_i = alloc : int\n1:  = store %s1_i 0 : int\n1: %s2_s = alloc : int\n1:  = store %s2_s 0 : int\n1: L3 = label : \n1: %t6 = load %s1_i : int\n1: %t7 = load @N : int\n1: %t8 = compare \u003c %t6 %t7 : int\n1:  = branch %t8 L4 L5 : int\n1: L4 = label : \n1: %t9 = load %s1_i : int\n1: %t10 = binary + %t9 1 : int\n1:  = store %s1_i %t10 : int\n1: %t14 = load %s1_i : int\n1: %t15 = compare == %t14 2 : int\n1:  = branch %t15 L11 L12 : int\n1: L11 = label : \n1:  = jump L3 : \n1:  = jump L13 : \n1: L12 = label : \n1: L13 = label : \n1: %t19 = load %s1_i : int\n1: %t20 = compare == %t19 5 : int\n1:  = branch %t20 L16 L17 : int\n1: L16 = label : \n1:  = jump L5 : \n1:  = jump L18 : \n1: L17 = label : \n1: L18 = label : \n1: %t21 = load %s2_s : int\n1: %t22 = load %s1_i : int\n1: %t23 = binary + %t21 %t22 : int\n1:  = store %s2_s %t23 : int\n1:  = jump L3 : \n1: L5 = label : \n1: %t24 = load %s2_s : int\n1:  = call putint %t24 : void\n1:  = call putch 10 : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "公开/conversion.sy",
+                      "source":  "学生配套/testbench/testcases/student/conversion.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: main = function : int\n1: %s1_f = alloc : float\n1: %t2 = convert i2f 3 : float\n1:  = store %s1_f %t2 : float\n1: %s3_i = alloc : int\n1: %t4 = convert f2i 1.750000 : int\n1:  = store %s3_i %t4 : int\n1: %t5 = load %s1_f : float\n1: %t6 = convert i2f 2 : float\n1: %t7 = binary + %t5 %t6 : float\n1:  = call putfloat %t7 : void\n1:  = call putch 32 : void\n1: %t8 = load %s3_i : int\n1:  = call putint %t8 : void\n1:  = call putch 10 : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "公开/factorial.sy",
+                      "source":  "学生配套/testbench/testcases/student/factorial.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: fact = function : int\n1: %s1_n = param : int\n1: %t5 = load %s1_n : int\n1: %t6 = compare \u003c= %t5 1 : int\n1:  = branch %t6 L2 L3 : int\n1: L2 = label : \n1:  = return 1 : int\n1:  = jump L4 : \n1: L3 = label : \n1: L4 = label : \n1: %t7 = load %s1_n : int\n1: %t8 = load %s1_n : int\n1: %t9 = binary - %t8 1 : int\n1: %t10 = call fact %t9 : int\n1: %t11 = binary * %t7 %t10 : int\n1:  = return %t11 : int\n1:  = return 0 : int\n1: fact = endfunction : \n1: main = function : int\n1: %t12 = call fact 5 : int\n1:  = call putint %t12 : void\n1:  = call putch 10 : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "公开/float_array.sy",
+                      "source":  "学生配套/testbench/testcases/student/float_array.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: sum = function : float\n1: %s1_a = param : float[][3]\n1: %s2_n = param : int\n1: %s3_i = alloc : int\n1:  = store %s3_i 0 : int\n1: %s4_j = alloc : int\n1: %s5_s = alloc : float\n1: %t6 = convert i2f 0 : float\n1:  = store %s5_s %t6 : float\n1: L7 = label : \n1: %t10 = load %s3_i : int\n1: %t11 = load %s2_n : int\n1: %t12 = compare \u003c %t10 %t11 : int\n1:  = branch %t12 L8 L9 : int\n1: L8 = label : \n1:  = store %s4_j 0 : int\n1: L13 = label : \n1: %t16 = load %s4_j : int\n1: %t17 = compare \u003c %t16 3 : int\n1:  = branch %t17 L14 L15 : int\n1: L14 = label : \n1: %t18 = load %s5_s : float\n1: %t19 = load %s3_i : int\n1: %t20 = binary * %t19 12 : int\n1: %t21 = load %s4_j : int\n1: %t22 = binary * %t21 4 : int\n1: %t23 = binary + %t20 %t22 : int\n1: %t24 = addr %s1_a %t23 : ptr\u003cfloat\u003e\n1: %t25 = load %t24 : float\n1: %t26 = binary + %t18 %t25 : float\n1:  = store %s5_s %t26 : float\n1: %t27 = load %s4_j : int\n1: %t28 = binary + %t27 1 : int\n1:  = store %s4_j %t28 : int\n1:  = jump L13 : \n1: L15 = label : \n1: %t29 = load %s3_i : int\n1: %t30 = binary + %t29 1 : int\n1:  = store %s3_i %t30 : int\n1:  = jump L7 : \n1: L9 = label : \n1: %t31 = load %s5_s : float\n1:  = return %t31 : float\n1:  = return 0.0 : float\n1: sum = endfunction : \n1: main = function : int\n1: %s32_a = alloc : float[2][3]\n1: %t33 = addr %s32_a 0 : ptr\u003cfloat\u003e\n1:  = store %t33 1.500000 : float\n1: %t34 = addr %s32_a 4 : ptr\u003cfloat\u003e\n1:  = store %t34 0.0 : float\n1: %t35 = addr %s32_a 8 : ptr\u003cfloat\u003e\n1:  = store %t35 0.0 : float\n1: %t36 = addr %s32_a 12 : ptr\u003cfloat\u003e\n1:  = store %t36 2.500000 : float\n1: %t37 = addr %s32_a 16 : ptr\u003cfloat\u003e\n1: %t38 = convert i2f 3 : float\n1:  = store %t37 %t38 : float\n1: %t39 = addr %s32_a 20 : ptr\u003cfloat\u003e\n1:  = store %t39 0.0 : float\n1: %s40_x = alloc : float\n1: %t41 = call sum %s32_a 2 : float\n1:  = store %s40_x %t41 : float\n1: %t42 = load %s40_x : float\n1:  = call putfloat %t42 : void\n1:  = call putch 10 : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "公开/getint_demo.sy",
+                      "source":  "学生配套/testbench/testcases/student/getint_demo.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: fact = function : int\n1: %s1_n = param : int\n1: %t5 = load %s1_n : int\n1: %t6 = compare \u003c= %t5 1 : int\n1:  = branch %t6 L2 L3 : int\n1: L2 = label : \n1:  = return 1 : int\n1:  = jump L4 : \n1: L3 = label : \n1: L4 = label : \n1: %t7 = load %s1_n : int\n1: %t8 = load %s1_n : int\n1: %t9 = binary - %t8 1 : int\n1: %t10 = call fact %t9 : int\n1: %t11 = binary * %t7 %t10 : int\n1:  = return %t11 : int\n1:  = return 0 : int\n1: fact = endfunction : \n1: main = function : int\n1: %t12 = call getint : int\n1: %t13 = call fact %t12 : int\n1:  = call putint %t13 : void\n1:  = call putch 10 : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "公开/global_zero.sy",
+                      "source":  "学生配套/testbench/testcases/student/global_zero.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: @x = alloc : int\n1: @y = alloc : int\n1: main = function : int\n1: %t1 = load @x : int\n1: %t2 = binary + %t1 1 : int\n1:  = store @y %t2 : int\n1: %t3 = load @y : int\n1:  = call putint %t3 : void\n1:  = call putch 10 : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "公开/io_numbers.sy",
+                      "source":  "学生配套/testbench/testcases/student/io_numbers.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: main = function : int\n1: %s1_a = alloc : float[3]\n1: %s2_n = alloc : int\n1: %t3 = call getfarray %s1_a : int\n1:  = store %s2_n %t3 : int\n1: %t4 = load %s2_n : int\n1:  = call putfarray %t4 %s1_a : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "公开/max_min.sy",
+                      "source":  "学生配套/testbench/testcases/student/max_min.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: main = function : int\n1: %s1_a = alloc : int[5]\n1: %t2 = addr %s1_a 0 : ptr\u003cint\u003e\n1:  = store %t2 1 : int\n1: %t3 = addr %s1_a 4 : ptr\u003cint\u003e\n1:  = store %t3 2 : int\n1: %t4 = addr %s1_a 8 : ptr\u003cint\u003e\n1:  = store %t4 3 : int\n1: %t5 = addr %s1_a 12 : ptr\u003cint\u003e\n1:  = store %t5 4 : int\n1: %t6 = addr %s1_a 16 : ptr\u003cint\u003e\n1:  = store %t6 5 : int\n1: %s7_i = alloc : int\n1:  = store %s7_i 1 : int\n1: %s8_m = alloc : int\n1:  = store %s8_m 1 : int\n1: %s9_n = alloc : int\n1:  = store %s9_n 1 : int\n1: L10 = label : \n1: %t13 = load %s7_i : int\n1: %t14 = compare \u003c %t13 5 : int\n1:  = branch %t14 L11 L12 : int\n1: L11 = label : \n1: %t18 = load %s7_i : int\n1: %t19 = binary * %t18 4 : int\n1: %t20 = addr %s1_a %t19 : ptr\u003cint\u003e\n1: %t21 = load %t20 : int\n1: %t22 = load %s8_m : int\n1: %t23 = compare \u003e %t21 %t22 : int\n1:  = branch %t23 L15 L16 : int\n1: L15 = label : \n1: %t24 = load %s7_i : int\n1: %t25 = binary * %t24 4 : int\n1: %t26 = addr %s1_a %t25 : ptr\u003cint\u003e\n1: %t27 = load %t26 : int\n1:  = store %s8_m %t27 : int\n1:  = jump L17 : \n1: L16 = label : \n1: L17 = label : \n1: %t31 = load %s7_i : int\n1: %t32 = binary * %t31 4 : int\n1: %t33 = addr %s1_a %t32 : ptr\u003cint\u003e\n1: %t34 = load %t33 : int\n1: %t35 = load %s9_n : int\n1: %t36 = compare \u003c %t34 %t35 : int\n1:  = branch %t36 L28 L29 : int\n1: L28 = label : \n1: %t37 = load %s7_i : int\n1: %t38 = binary * %t37 4 : int\n1: %t39 = addr %s1_a %t38 : ptr\u003cint\u003e\n1: %t40 = load %t39 : int\n1:  = store %s9_n %t40 : int\n1:  = jump L30 : \n1: L29 = label : \n1: L30 = label : \n1: %t41 = load %s7_i : int\n1: %t42 = binary + %t41 1 : int\n1:  = store %s7_i %t42 : int\n1:  = jump L10 : \n1: L12 = label : \n1: %t43 = load %s8_m : int\n1:  = call putint %t43 : void\n1:  = call putch 32 : void\n1: %t44 = load %s9_n : int\n1:  = call putint %t44 : void\n1:  = call putch 10 : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "公开/short_circuit.sy",
+                      "source":  "学生配套/testbench/testcases/student/short_circuit.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: @count = alloc : int\n1: tick = function : int\n1: %t1 = load @count : int\n1: %t2 = binary + %t1 1 : int\n1:  = store @count %t2 : int\n1:  = return 1 : int\n1:  = return 0 : int\n1: tick = endfunction : \n1: main = function : int\n1:  = store @count 0 : int\n1:  = branch 0 L6 L4 : int\n1: L6 = label : \n1: %t7 = call tick : int\n1:  = branch %t7 L3 L4 : int\n1: L3 = label : \n1:  = store @count 99 : int\n1:  = jump L5 : \n1: L4 = label : \n1: L5 = label : \n1:  = branch 1 L8 L11 : int\n1: L11 = label : \n1: %t12 = call tick : int\n1:  = branch %t12 L8 L9 : int\n1: L8 = label : \n1:  = jump L10 : \n1: L9 = label : \n1: L10 = label : \n1: %t13 = load @count : int\n1:  = call putint %t13 : void\n1:  = call putch 10 : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "公开/sum_array.sy",
+                      "source":  "学生配套/testbench/testcases/student/sum_array.sy",
+                      "group":  "published-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: main = function : int\n1: %s1_a = alloc : int[5]\n1: %t2 = addr %s1_a 0 : ptr\u003cint\u003e\n1:  = store %t2 1 : int\n1: %t3 = addr %s1_a 4 : ptr\u003cint\u003e\n1:  = store %t3 2 : int\n1: %t4 = addr %s1_a 8 : ptr\u003cint\u003e\n1:  = store %t4 3 : int\n1: %t5 = addr %s1_a 12 : ptr\u003cint\u003e\n1:  = store %t5 4 : int\n1: %t6 = addr %s1_a 16 : ptr\u003cint\u003e\n1:  = store %t6 5 : int\n1: %s7_i = alloc : int\n1:  = store %s7_i 0 : int\n1: %s8_s = alloc : int\n1:  = store %s8_s 0 : int\n1: L9 = label : \n1: %t12 = load %s7_i : int\n1: %t13 = compare \u003c %t12 5 : int\n1:  = branch %t13 L10 L11 : int\n1: L10 = label : \n1: %t14 = load %s8_s : int\n1: %t15 = load %s7_i : int\n1: %t16 = binary * %t15 4 : int\n1: %t17 = addr %s1_a %t16 : ptr\u003cint\u003e\n1: %t18 = load %t17 : int\n1: %t19 = binary + %t14 %t18 : int\n1:  = store %s8_s %t19 : int\n1: %t20 = load %s7_i : int\n1: %t21 = binary + %t20 1 : int\n1:  = store %s7_i %t21 : int\n1:  = jump L9 : \n1: L11 = label : \n1: %t22 = load %s8_s : int\n1:  = call putint %t22 : void\n1:  = call putch 10 : void\n1:  = return 0 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "原创/arith_bases.sy",
+                      "source":  "原创用例/arith_bases.sy",
+                      "group":  "original-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n2: main = function : int\n3: %s1_radix = alloc : int\n3:  = store %s1_radix 18 : int\n4: %s2_result = alloc : int\n4: %t3 = load %s1_radix : int\n4: %t4 = binary * 7 3 : int\n4: %t5 = binary + %t3 %t4 : int\n4: %t6 = binary / 9 2 : int\n4: %t7 = binary - %t5 %t6 : int\n4:  = store %s2_result %t7 : int\n5: %t8 = load %s2_result : int\n5:  = call putint %t8 : void\n6:  = call putch 10 : void\n7: %t9 = load %s2_result : int\n7: %t10 = binary - %t9 30 : int\n7:  = return %t10 : int\n2:  = return 0 : int\n2: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "原创/branch_loop.sy",
+                      "source":  "原创用例/branch_loop.sy",
+                      "group":  "original-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: main = function : int\n2: %s1_i = alloc : int\n2:  = store %s1_i 0 : int\n3: %s2_sum = alloc : int\n3:  = store %s2_sum 0 : int\n4: L3 = label : \n4: %t6 = load %s1_i : int\n4: %t7 = compare \u003c %t6 10 : int\n4:  = branch %t7 L4 L5 : int\n4: L4 = label : \n5: %t8 = load %s1_i : int\n5: %t9 = binary + %t8 1 : int\n5:  = store %s1_i %t9 : int\n6: %t13 = load %s1_i : int\n6: %t14 = binary % %t13 2 : int\n6: %t15 = compare == %t14 0 : int\n6:  = branch %t15 L10 L11 : int\n6: L10 = label : \n6:  = jump L3 : \n6:  = jump L12 : \n6: L11 = label : \n6: L12 = label : \n7: %t19 = load %s1_i : int\n7: %t20 = compare \u003e %t19 7 : int\n7:  = branch %t20 L16 L17 : int\n7: L16 = label : \n7:  = jump L5 : \n7:  = jump L18 : \n7: L17 = label : \n7: L18 = label : \n8: %t21 = load %s2_sum : int\n8: %t22 = load %s1_i : int\n8: %t23 = binary + %t21 %t22 : int\n8:  = store %s2_sum %t23 : int\n4:  = jump L3 : \n4: L5 = label : \n10: %t27 = load %s2_sum : int\n10: %t28 = compare == %t27 16 : int\n10:  = branch %t28 L24 L25 : int\n10: L24 = label : \n11: %t29 = load %s2_sum : int\n11:  = call putint %t29 : void\n10:  = jump L26 : \n10: L25 = label : \n13: %t30 = unary - 1 : int\n13:  = call putint %t30 : void\n10: L26 = label : \n15:  = call putch 10 : void\n16: %t31 = load %s2_sum : int\n16: %t32 = binary - %t31 16 : int\n16:  = return %t32 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "原创/float_mix.sy",
+                      "source":  "原创用例/float_mix.sy",
+                      "group":  "original-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: blend = function : float\n1: %s1_x = param : float\n1: %s2_y = param : int\n2: %t3 = load %s1_x : float\n2: %t4 = binary * %t3 2.000000 : float\n2: %t5 = load %s2_y : int\n2: %t6 = convert i2f %t5 : float\n2: %t7 = binary + %t4 %t6 : float\n2:  = return %t7 : float\n1:  = return 0.0 : float\n1: blend = endfunction : \n5: main = function : int\n6: %s8_value = alloc : float\n6: %t9 = call blend 1.250000 3 : float\n6:  = store %s8_value %t9 : float\n7: %s10_rounded_down = alloc : int\n7: %t11 = load %s8_value : float\n7: %t12 = convert f2i %t11 : int\n7:  = store %s10_rounded_down %t12 : int\n8: %t13 = load %s10_rounded_down : int\n8:  = call putint %t13 : void\n9:  = call putch 10 : void\n10:  = return 0 : int\n5:  = return 0 : int\n5: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "原创/matrix_scope.sy",
+                      "source":  "原创用例/matrix_scope.sy",
+                      "group":  "original-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: @WIDTH = alloc : int\n1:  = store @WIDTH 3 : int\n2: @board = alloc : int[2][3]\n2: %t1 = addr @board 0 : ptr\u003cint\u003e\n2:  = store %t1 1 : int\n2: %t2 = addr @board 4 : ptr\u003cint\u003e\n2:  = store %t2 2 : int\n2: %t3 = addr @board 8 : ptr\u003cint\u003e\n2:  = store %t3 0 : int\n2: %t4 = addr @board 12 : ptr\u003cint\u003e\n2:  = store %t4 3 : int\n2: %t5 = addr @board 16 : ptr\u003cint\u003e\n2:  = store %t5 0 : int\n2: %t6 = addr @board 20 : ptr\u003cint\u003e\n2:  = store %t6 0 : int\n4: weighted = function : int\n4: %s7_a = param : int[][3]\n5: %s8_total = alloc : int\n5:  = store %s8_total 0 : int\n6: %s9_r = alloc : int\n6:  = store %s9_r 0 : int\n7: L10 = label : \n7: %t13 = load %s9_r : int\n7: %t14 = compare \u003c %t13 2 : int\n7:  = branch %t14 L11 L12 : int\n7: L11 = label : \n8: %s15_c = alloc : int\n8:  = store %s15_c 0 : int\n9: L16 = label : \n9: %t19 = load %s15_c : int\n9: %t20 = load @WIDTH : int\n9: %t21 = compare \u003c %t19 %t20 : int\n9:  = branch %t21 L17 L18 : int\n9: L17 = label : \n10: %t22 = load %s8_total : int\n10: %t23 = load %s9_r : int\n10: %t24 = binary * %t23 12 : int\n10: %t25 = load %s15_c : int\n10: %t26 = binary * %t25 4 : int\n10: %t27 = binary + %t24 %t26 : int\n10: %t28 = addr %s7_a %t27 : ptr\u003cint\u003e\n10: %t29 = load %t28 : int\n10: %t30 = binary + %t22 %t29 : int\n10:  = store %s8_total %t30 : int\n11: %t31 = load %s15_c : int\n11: %t32 = binary + %t31 1 : int\n11:  = store %s15_c %t32 : int\n9:  = jump L16 : \n9: L18 = label : \n13: %t33 = load %s9_r : int\n13: %t34 = binary + %t33 1 : int\n13:  = store %s9_r %t34 : int\n7:  = jump L10 : \n7: L12 = label : \n15: %t35 = load %s8_total : int\n15:  = return %t35 : int\n4:  = return 0 : int\n4: weighted = endfunction : \n18: main = function : int\n19: %s36_total = alloc : int\n19: %t37 = call weighted @board : int\n19:  = store %s36_total %t37 : int\n21: %s38_total = alloc : int\n21:  = store %s38_total 99 : int\n22: %t39 = load %s38_total : int\n22:  = call putint %t39 : void\n23:  = call putch 32 : void\n25: %t40 = load %s36_total : int\n25:  = call putint %t40 : void\n26:  = call putch 10 : void\n27: %t41 = load %s36_total : int\n27: %t42 = binary - %t41 6 : int\n27:  = return %t42 : int\n18:  = return 0 : int\n18: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "原创/recursion_io.sy",
+                      "source":  "原创用例/recursion_io.sy",
+                      "group":  "original-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: sumdown = function : int\n1: %s1_n = param : int\n2: %t5 = load %s1_n : int\n2: %t6 = compare \u003c= %t5 0 : int\n2:  = branch %t6 L2 L3 : int\n2: L2 = label : \n2:  = return 0 : int\n2:  = jump L4 : \n2: L3 = label : \n2: L4 = label : \n3: %t7 = load %s1_n : int\n3: %t8 = load %s1_n : int\n3: %t9 = binary - %t8 1 : int\n3: %t10 = call sumdown %t9 : int\n3: %t11 = binary + %t7 %t10 : int\n3:  = return %t11 : int\n1:  = return 0 : int\n1: sumdown = endfunction : \n6: main = function : int\n7: %s12_n = alloc : int\n7: %t13 = call getint : int\n7:  = store %s12_n %t13 : int\n8: %s14_total = alloc : int\n8: %t15 = load %s12_n : int\n8: %t16 = call sumdown %t15 : int\n8:  = store %s14_total %t16 : int\n9: %t17 = load %s14_total : int\n9:  = call putint %t17 : void\n10:  = call putch 10 : void\n11: %t18 = load %s14_total : int\n11: %t19 = binary - %t18 15 : int\n11:  = return %t19 : int\n6:  = return 0 : int\n6: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "原创/short_circuit.sy",
+                      "source":  "原创用例/short_circuit.sy",
+                      "group":  "original-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: @calls = alloc : int\n1:  = store @calls 0 : int\n3: mark = function : int\n4: %t1 = load @calls : int\n4: %t2 = binary + %t1 1 : int\n4:  = store @calls %t2 : int\n5:  = return 1 : int\n3:  = return 0 : int\n3: mark = endfunction : \n8: main = function : int\n9:  = branch 0 L6 L4 : int\n9: L6 = label : \n9: %t7 = call mark : int\n9:  = branch %t7 L3 L4 : int\n9: L3 = label : \n10:  = call putint 100 : void\n9:  = jump L5 : \n9: L4 = label : \n9: L5 = label : \n12:  = branch 1 L8 L11 : int\n12: L11 = label : \n12: %t12 = call mark : int\n12:  = branch %t12 L8 L9 : int\n12: L8 = label : \n13: %t13 = load @calls : int\n13:  = call putint %t13 : void\n12:  = jump L10 : \n12: L9 = label : \n12: L10 = label : \n15:  = call putch 10 : void\n16: %t14 = load @calls : int\n16:  = return %t14 : int\n8:  = return 0 : int\n8: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "1-undefined-variable",
+                      "source":  "仓颉实现/build/cases/1-undefined-variable.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "1",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 1 at 1:19: 未声明的标识符 x",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "2-repeated-variable",
+                      "source":  "仓颉实现/build/cases/2-repeated-variable.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "2",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 2 at 1:22: 重复定义 x",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "3-undefined-function",
+                      "source":  "仓颉实现/build/cases/3-undefined-function.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "3",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 3 at 1:19: 未声明的标识符 f",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "4-repeated-function",
+                      "source":  "仓颉实现/build/cases/4-repeated-function.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "4",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 4 at 1:24: 重复定义 f",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "5-variable-called",
+                      "source":  "仓颉实现/build/cases/5-variable-called.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "5",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 5 at 1:25: 变量不可调用",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "6-function-as-value",
+                      "source":  "仓颉实现/build/cases/6-function-as-value.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "6",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 6 at 1:38: 函数名不能作变量",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "7-float-index",
+                      "source":  "仓颉实现/build/cases/7-float-index.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "7",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 7 at 1:30: 数组下标必须为int",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "8-scalar-index",
+                      "source":  "仓颉实现/build/cases/8-scalar-index.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "8",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 8 at 1:25: 下标过多或非数组",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "9-argument-count",
+                      "source":  "仓颉实现/build/cases/9-argument-count.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "9",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 9 at 1:43: 实参数量不匹配",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "9-array-argument-shape",
+                      "source":  "仓颉实现/build/cases/9-array-argument-shape.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "9",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 9 at 1:60: 数组后续维度不匹配",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "10-return-value",
+                      "source":  "仓颉实现/build/cases/10-return-value.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "10",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 10 at 1:10: void函数不能返回值",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "11-float-modulo",
+                      "source":  "仓颉实现/build/cases/11-float-modulo.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "11",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 11 at 1:22: %只接受int",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "12-assign-array",
+                      "source":  "仓颉实现/build/cases/12-assign-array.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "12",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 12 at 1:21: 不能给数组赋值",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "13-const-assignment",
+                      "source":  "仓颉实现/build/cases/13-const-assignment.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "13",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 13 at 1:26: 不能修改常量",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "13-break",
+                      "source":  "仓颉实现/build/cases/13-break.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "13",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 13 at 1:12: 循环控制语句必须在循环内",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "13-dimension",
+                      "source":  "仓颉实现/build/cases/13-dimension.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "13",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "IllegalArgumentException: 13 at 1:18: 数组维度非法或过大",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "A-invalid",
+                      "source":  "仓颉实现/build/cases/A-invalid.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "not_run",
+                      "semantic":  "not_run",
+                      "ir":  "not_run",
+                      "expected":  "A",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  1,
+                                        "ast":  1
+                                    },
+                      "observed":  "IllegalArgumentException: A at 1:12: 非法字符 @",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "A-unclosed-comment",
+                      "source":  "仓颉实现/build/cases/A-unclosed-comment.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "not_run",
+                      "semantic":  "not_run",
+                      "ir":  "not_run",
+                      "expected":  "A",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  1,
+                                        "ast":  1
+                                    },
+                      "observed":  "IllegalArgumentException: A at 1:12: 未终止的块注释",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "A-bad-octal",
+                      "source":  "仓颉实现/build/cases/A-bad-octal.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "not_run",
+                      "semantic":  "not_run",
+                      "ir":  "not_run",
+                      "expected":  "A",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  1,
+                                        "ast":  1
+                                    },
+                      "observed":  "IllegalArgumentException: A at 1:19: 非法八进制数",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "A-int-overflow",
+                      "source":  "仓颉实现/build/cases/A-int-overflow.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "not_run",
+                      "semantic":  "not_run",
+                      "ir":  "not_run",
+                      "expected":  "A",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  1,
+                                        "ast":  1
+                                    },
+                      "observed":  "IllegalArgumentException: A at 1:19: 整数超出32位",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "B-invalid",
+                      "source":  "仓颉实现/build/cases/B-invalid.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "not_run",
+                      "ir":  "not_run",
+                      "expected":  "B",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  1
+                                    },
+                      "observed":  "IllegalArgumentException: B at 1:18: 预期 IDENT，实际 ;",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "B-exp-vs-cond",
+                      "source":  "仓颉实现/build/cases/B-exp-vs-cond.sy",
+                      "group":  "negative",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "not_run",
+                      "ir":  "not_run",
+                      "expected":  "B",
+                      "exitCodes":  {
+                                        "ir":  1,
+                                        "tokens":  0,
+                                        "ast":  1
+                                    },
+                      "observed":  "IllegalArgumentException: B at 1:20: 预期 ;，实际 \u003c",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "hex-float",
+                      "source":  "仓颉实现/build/cases/hex-float.sy",
+                      "group":  "added-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: main = function : int\n1: %s1_x = alloc : float\n1:  = store %s1_x 3.000000 : float\n1: %t2 = load %s1_x : float\n1: %t3 = convert f2i %t2 : int\n1:  = return %t3 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "array-nested-padding",
+                      "source":  "仓颉实现/build/cases/array-nested-padding.sy",
+                      "group":  "added-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: main = function : int\n1: %s1_a = alloc : int[2][3]\n1: %t2 = addr %s1_a 0 : ptr\u003cint\u003e\n1:  = store %t2 1 : int\n1: %t3 = addr %s1_a 4 : ptr\u003cint\u003e\n1:  = store %t3 0 : int\n1: %t4 = addr %s1_a 8 : ptr\u003cint\u003e\n1:  = store %t4 0 : int\n1: %t5 = addr %s1_a 12 : ptr\u003cint\u003e\n1:  = store %t5 2 : int\n1: %t6 = addr %s1_a 16 : ptr\u003cint\u003e\n1:  = store %t6 3 : int\n1: %t7 = addr %s1_a 20 : ptr\u003cint\u003e\n1:  = store %t7 0 : int\n1: %t8 = binary * 1 12 : int\n1: %t9 = binary * 1 4 : int\n1: %t10 = binary + %t8 %t9 : int\n1: %t11 = addr %s1_a %t10 : ptr\u003cint\u003e\n1: %t12 = load %t11 : int\n1:  = return %t12 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "forward-recursion",
+                      "source":  "仓颉实现/build/cases/forward-recursion.sy",
+                      "group":  "added-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: main = function : int\n1: %t1 = call f 2 : int\n1:  = return %t1 : int\n1:  = return 0 : int\n1: main = endfunction : \n1: f = function : int\n1: %s2_x = param : int\n1: %t6 = load %s2_x : int\n1: %t7 = compare \u003c= %t6 1 : int\n1:  = branch %t7 L3 L4 : int\n1: L3 = label : \n1: %t8 = load %s2_x : int\n1:  = return %t8 : int\n1:  = jump L5 : \n1: L4 = label : \n1: L5 = label : \n1: %t9 = load %s2_x : int\n1: %t10 = binary - %t9 1 : int\n1: %t11 = call f %t10 : int\n1:  = return %t11 : int\n1:  = return 0 : int\n1: f = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  },
+                  {
+                      "name":  "array-partial",
+                      "source":  "仓颉实现/build/cases/array-partial.sy",
+                      "group":  "added-positive",
+                      "lex":  "pass",
+                      "syntax":  "pass",
+                      "semantic":  "pass",
+                      "ir":  "pass",
+                      "expected":  "ok",
+                      "exitCodes":  {
+                                        "ir":  0,
+                                        "tokens":  0,
+                                        "ast":  0
+                                    },
+                      "observed":  "# 类型化非执行IR（不执行SysY程序）\n1: main = function : int\n1: %s1_a = alloc : int[2][3]\n1: %t2 = addr %s1_a 0 : ptr\u003cint\u003e\n1:  = store %t2 1 : int\n1: %t3 = addr %s1_a 4 : ptr\u003cint\u003e\n1:  = store %t3 0 : int\n1: %t4 = addr %s1_a 8 : ptr\u003cint\u003e\n1:  = store %t4 0 : int\n1: %t5 = addr %s1_a 12 : ptr\u003cint\u003e\n1:  = store %t5 2 : int\n1: %t6 = addr %s1_a 16 : ptr\u003cint\u003e\n1:  = store %t6 3 : int\n1: %t7 = addr %s1_a 20 : ptr\u003cint\u003e\n1:  = store %t7 0 : int\n1: %t8 = binary * 1 12 : int\n1: %t9 = binary * 1 4 : int\n1: %t10 = binary + %t8 %t9 : int\n1: %t11 = addr %s1_a %t10 : ptr\u003cint\u003e\n1: %t12 = load %t11 : int\n1:  = return %t12 : int\n1:  = return 0 : int\n1: main = endfunction : ",
+                      "note":  "阶段与诊断符合预期，仅前端接受或拒绝，未运行SysY/IR"
+                  }
+              ],
+    "summary":  {
+                    "total":  42,
+                    "failed":  0,
+                    "passed":  42
+                },
+    "limitations":  [
+                        "仅生成并打印类型化非执行 IR，不执行 SysY 程序、不比较 .out；正例通过仅表示前端接受，未验证 IR 语义等价。",
+                        "IR 尚无定义先于使用、控制流图、类型与标签完整性结构核验；不宣称 IR 验证通过。",
+                        "浮点数采用仓颉 Float32 转换；十六进制浮点手工解析，极端指数/舍入未完整验证。",
+                        "全局初始化和 const 数组的编译期常量约束未全面检查；局部数组若无显式初始化则不补零。",
+                        "位置采用 ASCII 字节列；非 ASCII 非法字符的列号可能按 UTF-8 字节而非字符计算。",
+                        "内建 printf、字符串字面量和 starttime/stoptime 行号替换尚未实现。"
+                    ]
+}

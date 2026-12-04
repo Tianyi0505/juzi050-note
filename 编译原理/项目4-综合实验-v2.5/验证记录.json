@@ -1,0 +1,196 @@
+{
+  "cases": {
+    "课程公开": [
+      "const_break.sy",
+      "conversion.sy",
+      "factorial.sy",
+      "float_array.sy",
+      "getint_demo.sy",
+      "global_zero.sy",
+      "io_numbers.sy",
+      "max_min.sy",
+      "short_circuit.sy",
+      "sum_array.sy"
+    ],
+    "自撰": [
+      "arith_bases.sy",
+      "branch_loop.sy",
+      "float_mix.sy",
+      "matrix_scope.sy",
+      "recursion_io.sy",
+      "short_circuit.sy"
+    ]
+  },
+  "negative": {
+    "A": {
+      "actual": "A",
+      "line": 1,
+      "column": 13,
+      "message": "非法字符 '@'",
+      "pass": true
+    },
+    "B": {
+      "actual": "B",
+      "line": 1,
+      "column": 18,
+      "message": "预期 IDENT，实际 ;",
+      "pass": true
+    },
+    "1": {
+      "actual": "1",
+      "line": 1,
+      "column": 20,
+      "message": "未声明的标识符 x",
+      "pass": true
+    },
+    "2": {
+      "actual": "2",
+      "line": 1,
+      "column": 22,
+      "message": "重复定义 x",
+      "pass": true
+    },
+    "3": {
+      "actual": "3",
+      "line": 1,
+      "column": 19,
+      "message": "未声明的标识符 lost",
+      "pass": true
+    },
+    "4": {
+      "actual": "4",
+      "line": 1,
+      "column": 20,
+      "message": "重复定义 f",
+      "pass": true
+    },
+    "5": {
+      "actual": "5",
+      "line": 1,
+      "column": 27,
+      "message": "变量不能当函数调用",
+      "pass": true
+    },
+    "6": {
+      "actual": "6",
+      "line": 1,
+      "column": 38,
+      "message": "不能把函数名当变量使用",
+      "pass": true
+    },
+    "7": {
+      "actual": "7",
+      "line": 1,
+      "column": 30,
+      "message": "数组下标必须为 int",
+      "pass": true
+    },
+    "8": {
+      "actual": "8",
+      "line": 1,
+      "column": 27,
+      "message": "非数组对象不能下标访问",
+      "pass": true
+    },
+    "9": {
+      "actual": "9",
+      "line": 1,
+      "column": 43,
+      "message": "实参数量不匹配",
+      "pass": true
+    },
+    "10": {
+      "actual": "10",
+      "line": 1,
+      "column": 10,
+      "message": "void 函数不能返回值",
+      "pass": true
+    },
+    "11": {
+      "actual": "11",
+      "line": 1,
+      "column": 40,
+      "message": "运算符需要标量数值",
+      "pass": true
+    },
+    "12": {
+      "actual": "12",
+      "line": 1,
+      "column": 21,
+      "message": "不能给数组赋值",
+      "pass": true
+    },
+    "13": {
+      "actual": "13",
+      "line": 1,
+      "column": 26,
+      "message": "不能修改 const",
+      "pass": true
+    }
+  },
+  "reference": [
+    {
+      "name": "factorial",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    },
+    {
+      "name": "sum_array",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    },
+    {
+      "name": "max_min",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    },
+    {
+      "name": "getint_demo",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    },
+    {
+      "name": "float_array",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    },
+    {
+      "name": "short_circuit",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    },
+    {
+      "name": "global_zero",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    },
+    {
+      "name": "conversion",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    },
+    {
+      "name": "io_numbers",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    },
+    {
+      "name": "const_break",
+      "raw_pass": false,
+      "normalized_pass": true,
+      "exit": 0
+    }
+  ],
+  "lexical": "前端独立实测：课程公开 10 个、自撰 6 个完整程序均生成 Token；非法字符负例 通过，词法边界数值/注释测试见实现目录自动测试。Token 非执行产物。",
+  "syntactic": "前端独立实测：课程公开 10 个、自撰 6 个完整程序均形成 Program AST；缺失初始化表达式负例 通过。AST 结构检查不等于程序行为验证。",
+  "semantic": "前端独立实测：课程公开 10 个、自撰 6 个完整程序均通过语义检查并导出通过结构核验的 IR；负例 A/B/1—13 中 15/15 与预期分类一致。参考 C 运行库在此 Windows 环境下原始字节对比 0/10；正规化 CRLF 和十六进制浮点 %a 补零后 10/10，该参考执行不等同于编译器 IR 动态运行。"
+}

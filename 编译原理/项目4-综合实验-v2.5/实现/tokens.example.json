@@ -1,0 +1,884 @@
+[
+  {
+    "kind": "float",
+    "text": "float",
+    "value": null,
+    "line": 1,
+    "column": 1
+  },
+  {
+    "kind": "IDENT",
+    "text": "sum",
+    "value": null,
+    "line": 1,
+    "column": 7
+  },
+  {
+    "kind": "(",
+    "text": "(",
+    "value": null,
+    "line": 1,
+    "column": 10
+  },
+  {
+    "kind": "float",
+    "text": "float",
+    "value": null,
+    "line": 1,
+    "column": 11
+  },
+  {
+    "kind": "IDENT",
+    "text": "a",
+    "value": null,
+    "line": 1,
+    "column": 17
+  },
+  {
+    "kind": "[",
+    "text": "[",
+    "value": null,
+    "line": 1,
+    "column": 18
+  },
+  {
+    "kind": "]",
+    "text": "]",
+    "value": null,
+    "line": 1,
+    "column": 19
+  },
+  {
+    "kind": "[",
+    "text": "[",
+    "value": null,
+    "line": 1,
+    "column": 20
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "3",
+    "value": 3,
+    "line": 1,
+    "column": 21
+  },
+  {
+    "kind": "]",
+    "text": "]",
+    "value": null,
+    "line": 1,
+    "column": 22
+  },
+  {
+    "kind": ",",
+    "text": ",",
+    "value": null,
+    "line": 1,
+    "column": 23
+  },
+  {
+    "kind": "int",
+    "text": "int",
+    "value": null,
+    "line": 1,
+    "column": 24
+  },
+  {
+    "kind": "IDENT",
+    "text": "n",
+    "value": null,
+    "line": 1,
+    "column": 28
+  },
+  {
+    "kind": ")",
+    "text": ")",
+    "value": null,
+    "line": 1,
+    "column": 29
+  },
+  {
+    "kind": "{",
+    "text": "{",
+    "value": null,
+    "line": 1,
+    "column": 30
+  },
+  {
+    "kind": "int",
+    "text": "int",
+    "value": null,
+    "line": 1,
+    "column": 31
+  },
+  {
+    "kind": "IDENT",
+    "text": "i",
+    "value": null,
+    "line": 1,
+    "column": 35
+  },
+  {
+    "kind": "=",
+    "text": "=",
+    "value": null,
+    "line": 1,
+    "column": 36
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "0",
+    "value": 0,
+    "line": 1,
+    "column": 37
+  },
+  {
+    "kind": ",",
+    "text": ",",
+    "value": null,
+    "line": 1,
+    "column": 38
+  },
+  {
+    "kind": "IDENT",
+    "text": "j",
+    "value": null,
+    "line": 1,
+    "column": 39
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 40
+  },
+  {
+    "kind": "float",
+    "text": "float",
+    "value": null,
+    "line": 1,
+    "column": 41
+  },
+  {
+    "kind": "IDENT",
+    "text": "s",
+    "value": null,
+    "line": 1,
+    "column": 47
+  },
+  {
+    "kind": "=",
+    "text": "=",
+    "value": null,
+    "line": 1,
+    "column": 48
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "0",
+    "value": 0,
+    "line": 1,
+    "column": 49
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 50
+  },
+  {
+    "kind": "while",
+    "text": "while",
+    "value": null,
+    "line": 1,
+    "column": 51
+  },
+  {
+    "kind": "(",
+    "text": "(",
+    "value": null,
+    "line": 1,
+    "column": 56
+  },
+  {
+    "kind": "IDENT",
+    "text": "i",
+    "value": null,
+    "line": 1,
+    "column": 57
+  },
+  {
+    "kind": "<",
+    "text": "<",
+    "value": null,
+    "line": 1,
+    "column": 58
+  },
+  {
+    "kind": "IDENT",
+    "text": "n",
+    "value": null,
+    "line": 1,
+    "column": 59
+  },
+  {
+    "kind": ")",
+    "text": ")",
+    "value": null,
+    "line": 1,
+    "column": 60
+  },
+  {
+    "kind": "{",
+    "text": "{",
+    "value": null,
+    "line": 1,
+    "column": 61
+  },
+  {
+    "kind": "IDENT",
+    "text": "j",
+    "value": null,
+    "line": 1,
+    "column": 62
+  },
+  {
+    "kind": "=",
+    "text": "=",
+    "value": null,
+    "line": 1,
+    "column": 63
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "0",
+    "value": 0,
+    "line": 1,
+    "column": 64
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 65
+  },
+  {
+    "kind": "while",
+    "text": "while",
+    "value": null,
+    "line": 1,
+    "column": 66
+  },
+  {
+    "kind": "(",
+    "text": "(",
+    "value": null,
+    "line": 1,
+    "column": 71
+  },
+  {
+    "kind": "IDENT",
+    "text": "j",
+    "value": null,
+    "line": 1,
+    "column": 72
+  },
+  {
+    "kind": "<",
+    "text": "<",
+    "value": null,
+    "line": 1,
+    "column": 73
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "3",
+    "value": 3,
+    "line": 1,
+    "column": 74
+  },
+  {
+    "kind": ")",
+    "text": ")",
+    "value": null,
+    "line": 1,
+    "column": 75
+  },
+  {
+    "kind": "{",
+    "text": "{",
+    "value": null,
+    "line": 1,
+    "column": 76
+  },
+  {
+    "kind": "IDENT",
+    "text": "s",
+    "value": null,
+    "line": 1,
+    "column": 77
+  },
+  {
+    "kind": "=",
+    "text": "=",
+    "value": null,
+    "line": 1,
+    "column": 78
+  },
+  {
+    "kind": "IDENT",
+    "text": "s",
+    "value": null,
+    "line": 1,
+    "column": 79
+  },
+  {
+    "kind": "+",
+    "text": "+",
+    "value": null,
+    "line": 1,
+    "column": 80
+  },
+  {
+    "kind": "IDENT",
+    "text": "a",
+    "value": null,
+    "line": 1,
+    "column": 81
+  },
+  {
+    "kind": "[",
+    "text": "[",
+    "value": null,
+    "line": 1,
+    "column": 82
+  },
+  {
+    "kind": "IDENT",
+    "text": "i",
+    "value": null,
+    "line": 1,
+    "column": 83
+  },
+  {
+    "kind": "]",
+    "text": "]",
+    "value": null,
+    "line": 1,
+    "column": 84
+  },
+  {
+    "kind": "[",
+    "text": "[",
+    "value": null,
+    "line": 1,
+    "column": 85
+  },
+  {
+    "kind": "IDENT",
+    "text": "j",
+    "value": null,
+    "line": 1,
+    "column": 86
+  },
+  {
+    "kind": "]",
+    "text": "]",
+    "value": null,
+    "line": 1,
+    "column": 87
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 88
+  },
+  {
+    "kind": "IDENT",
+    "text": "j",
+    "value": null,
+    "line": 1,
+    "column": 89
+  },
+  {
+    "kind": "=",
+    "text": "=",
+    "value": null,
+    "line": 1,
+    "column": 90
+  },
+  {
+    "kind": "IDENT",
+    "text": "j",
+    "value": null,
+    "line": 1,
+    "column": 91
+  },
+  {
+    "kind": "+",
+    "text": "+",
+    "value": null,
+    "line": 1,
+    "column": 92
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "1",
+    "value": 1,
+    "line": 1,
+    "column": 93
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 94
+  },
+  {
+    "kind": "}",
+    "text": "}",
+    "value": null,
+    "line": 1,
+    "column": 95
+  },
+  {
+    "kind": "IDENT",
+    "text": "i",
+    "value": null,
+    "line": 1,
+    "column": 96
+  },
+  {
+    "kind": "=",
+    "text": "=",
+    "value": null,
+    "line": 1,
+    "column": 97
+  },
+  {
+    "kind": "IDENT",
+    "text": "i",
+    "value": null,
+    "line": 1,
+    "column": 98
+  },
+  {
+    "kind": "+",
+    "text": "+",
+    "value": null,
+    "line": 1,
+    "column": 99
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "1",
+    "value": 1,
+    "line": 1,
+    "column": 100
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 101
+  },
+  {
+    "kind": "}",
+    "text": "}",
+    "value": null,
+    "line": 1,
+    "column": 102
+  },
+  {
+    "kind": "return",
+    "text": "return",
+    "value": null,
+    "line": 1,
+    "column": 103
+  },
+  {
+    "kind": "IDENT",
+    "text": "s",
+    "value": null,
+    "line": 1,
+    "column": 110
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 111
+  },
+  {
+    "kind": "}",
+    "text": "}",
+    "value": null,
+    "line": 1,
+    "column": 112
+  },
+  {
+    "kind": "int",
+    "text": "int",
+    "value": null,
+    "line": 1,
+    "column": 114
+  },
+  {
+    "kind": "IDENT",
+    "text": "main",
+    "value": null,
+    "line": 1,
+    "column": 118
+  },
+  {
+    "kind": "(",
+    "text": "(",
+    "value": null,
+    "line": 1,
+    "column": 122
+  },
+  {
+    "kind": ")",
+    "text": ")",
+    "value": null,
+    "line": 1,
+    "column": 123
+  },
+  {
+    "kind": "{",
+    "text": "{",
+    "value": null,
+    "line": 1,
+    "column": 124
+  },
+  {
+    "kind": "float",
+    "text": "float",
+    "value": null,
+    "line": 1,
+    "column": 125
+  },
+  {
+    "kind": "IDENT",
+    "text": "a",
+    "value": null,
+    "line": 1,
+    "column": 131
+  },
+  {
+    "kind": "[",
+    "text": "[",
+    "value": null,
+    "line": 1,
+    "column": 132
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "2",
+    "value": 2,
+    "line": 1,
+    "column": 133
+  },
+  {
+    "kind": "]",
+    "text": "]",
+    "value": null,
+    "line": 1,
+    "column": 134
+  },
+  {
+    "kind": "[",
+    "text": "[",
+    "value": null,
+    "line": 1,
+    "column": 135
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "3",
+    "value": 3,
+    "line": 1,
+    "column": 136
+  },
+  {
+    "kind": "]",
+    "text": "]",
+    "value": null,
+    "line": 1,
+    "column": 137
+  },
+  {
+    "kind": "=",
+    "text": "=",
+    "value": null,
+    "line": 1,
+    "column": 138
+  },
+  {
+    "kind": "{",
+    "text": "{",
+    "value": null,
+    "line": 1,
+    "column": 139
+  },
+  {
+    "kind": "{",
+    "text": "{",
+    "value": null,
+    "line": 1,
+    "column": 140
+  },
+  {
+    "kind": "FLOAT_CONST",
+    "text": "1.5",
+    "value": 1.5,
+    "line": 1,
+    "column": 141
+  },
+  {
+    "kind": "}",
+    "text": "}",
+    "value": null,
+    "line": 1,
+    "column": 144
+  },
+  {
+    "kind": ",",
+    "text": ",",
+    "value": null,
+    "line": 1,
+    "column": 145
+  },
+  {
+    "kind": "{",
+    "text": "{",
+    "value": null,
+    "line": 1,
+    "column": 146
+  },
+  {
+    "kind": "FLOAT_CONST",
+    "text": "2.5",
+    "value": 2.5,
+    "line": 1,
+    "column": 147
+  },
+  {
+    "kind": ",",
+    "text": ",",
+    "value": null,
+    "line": 1,
+    "column": 150
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "3",
+    "value": 3,
+    "line": 1,
+    "column": 151
+  },
+  {
+    "kind": "}",
+    "text": "}",
+    "value": null,
+    "line": 1,
+    "column": 152
+  },
+  {
+    "kind": "}",
+    "text": "}",
+    "value": null,
+    "line": 1,
+    "column": 153
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 154
+  },
+  {
+    "kind": "float",
+    "text": "float",
+    "value": null,
+    "line": 1,
+    "column": 155
+  },
+  {
+    "kind": "IDENT",
+    "text": "x",
+    "value": null,
+    "line": 1,
+    "column": 161
+  },
+  {
+    "kind": "=",
+    "text": "=",
+    "value": null,
+    "line": 1,
+    "column": 162
+  },
+  {
+    "kind": "IDENT",
+    "text": "sum",
+    "value": null,
+    "line": 1,
+    "column": 163
+  },
+  {
+    "kind": "(",
+    "text": "(",
+    "value": null,
+    "line": 1,
+    "column": 166
+  },
+  {
+    "kind": "IDENT",
+    "text": "a",
+    "value": null,
+    "line": 1,
+    "column": 167
+  },
+  {
+    "kind": ",",
+    "text": ",",
+    "value": null,
+    "line": 1,
+    "column": 168
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "2",
+    "value": 2,
+    "line": 1,
+    "column": 169
+  },
+  {
+    "kind": ")",
+    "text": ")",
+    "value": null,
+    "line": 1,
+    "column": 170
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 171
+  },
+  {
+    "kind": "IDENT",
+    "text": "putfloat",
+    "value": null,
+    "line": 1,
+    "column": 172
+  },
+  {
+    "kind": "(",
+    "text": "(",
+    "value": null,
+    "line": 1,
+    "column": 180
+  },
+  {
+    "kind": "IDENT",
+    "text": "x",
+    "value": null,
+    "line": 1,
+    "column": 181
+  },
+  {
+    "kind": ")",
+    "text": ")",
+    "value": null,
+    "line": 1,
+    "column": 182
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 183
+  },
+  {
+    "kind": "IDENT",
+    "text": "putch",
+    "value": null,
+    "line": 1,
+    "column": 184
+  },
+  {
+    "kind": "(",
+    "text": "(",
+    "value": null,
+    "line": 1,
+    "column": 189
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "10",
+    "value": 10,
+    "line": 1,
+    "column": 190
+  },
+  {
+    "kind": ")",
+    "text": ")",
+    "value": null,
+    "line": 1,
+    "column": 192
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 193
+  },
+  {
+    "kind": "return",
+    "text": "return",
+    "value": null,
+    "line": 1,
+    "column": 194
+  },
+  {
+    "kind": "INT_CONST",
+    "text": "0",
+    "value": 0,
+    "line": 1,
+    "column": 201
+  },
+  {
+    "kind": ";",
+    "text": ";",
+    "value": null,
+    "line": 1,
+    "column": 202
+  },
+  {
+    "kind": "}",
+    "text": "}",
+    "value": null,
+    "line": 1,
+    "column": 203
+  },
+  {
+    "kind": "EOF",
+    "text": "",
+    "value": null,
+    "line": 2,
+    "column": 1
+  }
+]

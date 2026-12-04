@@ -1,0 +1,648 @@
+{
+  "globals": [],
+  "functions": [
+    {
+      "name": "sum",
+      "returns": "float",
+      "params": [
+        {
+          "name": "a",
+          "storage": "%s3_a",
+          "type": "float[][3]"
+        },
+        {
+          "name": "n",
+          "storage": "%s4_n",
+          "type": "int"
+        }
+      ],
+      "instructions": [
+        {
+          "op": "alloc",
+          "args": [
+            "%s5_i"
+          ],
+          "result": null,
+          "type": "int"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%s5_i",
+            0
+          ],
+          "result": null,
+          "type": "int"
+        },
+        {
+          "op": "alloc",
+          "args": [
+            "%s6_j"
+          ],
+          "result": null,
+          "type": "int"
+        },
+        {
+          "op": "alloc",
+          "args": [
+            "%s7_s"
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "convert",
+          "args": [
+            "i2f",
+            0
+          ],
+          "result": "%t1",
+          "type": "float"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%s7_s",
+            "%t1"
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "label",
+          "args": [
+            "L2"
+          ],
+          "result": null,
+          "type": null
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s5_i"
+          ],
+          "result": "%t5",
+          "type": "int"
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s4_n"
+          ],
+          "result": "%t6",
+          "type": "int"
+        },
+        {
+          "op": "compare",
+          "args": [
+            "<",
+            "%t5",
+            "%t6"
+          ],
+          "result": "%t7",
+          "type": "int"
+        },
+        {
+          "op": "branch",
+          "args": [
+            "%t7",
+            "L3",
+            "L4"
+          ],
+          "result": null,
+          "type": "int"
+        },
+        {
+          "op": "label",
+          "args": [
+            "L3"
+          ],
+          "result": null,
+          "type": null
+        },
+        {
+          "op": "store",
+          "args": [
+            "%s6_j",
+            0
+          ],
+          "result": null,
+          "type": "int"
+        },
+        {
+          "op": "label",
+          "args": [
+            "L8"
+          ],
+          "result": null,
+          "type": null
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s6_j"
+          ],
+          "result": "%t11",
+          "type": "int"
+        },
+        {
+          "op": "compare",
+          "args": [
+            "<",
+            "%t11",
+            3
+          ],
+          "result": "%t12",
+          "type": "int"
+        },
+        {
+          "op": "branch",
+          "args": [
+            "%t12",
+            "L9",
+            "L10"
+          ],
+          "result": null,
+          "type": "int"
+        },
+        {
+          "op": "label",
+          "args": [
+            "L9"
+          ],
+          "result": null,
+          "type": null
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s7_s"
+          ],
+          "result": "%t13",
+          "type": "float"
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s5_i"
+          ],
+          "result": "%t14",
+          "type": "int"
+        },
+        {
+          "op": "binary",
+          "args": [
+            "*",
+            "%t14",
+            12
+          ],
+          "result": "%t15",
+          "type": "int"
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s6_j"
+          ],
+          "result": "%t16",
+          "type": "int"
+        },
+        {
+          "op": "binary",
+          "args": [
+            "*",
+            "%t16",
+            4
+          ],
+          "result": "%t17",
+          "type": "int"
+        },
+        {
+          "op": "binary",
+          "args": [
+            "+",
+            "%t15",
+            "%t17"
+          ],
+          "result": "%t18",
+          "type": "int"
+        },
+        {
+          "op": "addr",
+          "args": [
+            "%s3_a",
+            "%t18"
+          ],
+          "result": "%t19",
+          "type": "ptr<float>"
+        },
+        {
+          "op": "load",
+          "args": [
+            "%t19"
+          ],
+          "result": "%t20",
+          "type": "float"
+        },
+        {
+          "op": "binary",
+          "args": [
+            "+",
+            "%t13",
+            "%t20"
+          ],
+          "result": "%t21",
+          "type": "float"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%s7_s",
+            "%t21"
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s6_j"
+          ],
+          "result": "%t22",
+          "type": "int"
+        },
+        {
+          "op": "binary",
+          "args": [
+            "+",
+            "%t22",
+            1
+          ],
+          "result": "%t23",
+          "type": "int"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%s6_j",
+            "%t23"
+          ],
+          "result": null,
+          "type": "int"
+        },
+        {
+          "op": "jump",
+          "args": [
+            "L8"
+          ],
+          "result": null,
+          "type": null
+        },
+        {
+          "op": "label",
+          "args": [
+            "L10"
+          ],
+          "result": null,
+          "type": null
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s5_i"
+          ],
+          "result": "%t24",
+          "type": "int"
+        },
+        {
+          "op": "binary",
+          "args": [
+            "+",
+            "%t24",
+            1
+          ],
+          "result": "%t25",
+          "type": "int"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%s5_i",
+            "%t25"
+          ],
+          "result": null,
+          "type": "int"
+        },
+        {
+          "op": "jump",
+          "args": [
+            "L2"
+          ],
+          "result": null,
+          "type": null
+        },
+        {
+          "op": "label",
+          "args": [
+            "L4"
+          ],
+          "result": null,
+          "type": null
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s7_s"
+          ],
+          "result": "%t26",
+          "type": "float"
+        },
+        {
+          "op": "return",
+          "args": [
+            "%t26"
+          ],
+          "result": null,
+          "type": null
+        }
+      ]
+    },
+    {
+      "name": "main",
+      "returns": "int",
+      "params": [],
+      "instructions": [
+        {
+          "op": "alloc",
+          "args": [
+            "%s8_a"
+          ],
+          "result": null,
+          "type": "float[2][3]"
+        },
+        {
+          "op": "addr",
+          "args": [
+            "%s8_a",
+            0
+          ],
+          "result": "%t1",
+          "type": "ptr<float>"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%t1",
+            1.5
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "addr",
+          "args": [
+            "%s8_a",
+            4
+          ],
+          "result": "%t2",
+          "type": "ptr<float>"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%t2",
+            0.0
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "addr",
+          "args": [
+            "%s8_a",
+            8
+          ],
+          "result": "%t3",
+          "type": "ptr<float>"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%t3",
+            0.0
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "addr",
+          "args": [
+            "%s8_a",
+            12
+          ],
+          "result": "%t4",
+          "type": "ptr<float>"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%t4",
+            2.5
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "addr",
+          "args": [
+            "%s8_a",
+            16
+          ],
+          "result": "%t5",
+          "type": "ptr<float>"
+        },
+        {
+          "op": "convert",
+          "args": [
+            "i2f",
+            3
+          ],
+          "result": "%t6",
+          "type": "float"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%t5",
+            "%t6"
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "addr",
+          "args": [
+            "%s8_a",
+            20
+          ],
+          "result": "%t7",
+          "type": "ptr<float>"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%t7",
+            0.0
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "alloc",
+          "args": [
+            "%s9_x"
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "call",
+          "args": [
+            "sum",
+            [
+              "%s8_a",
+              2
+            ]
+          ],
+          "result": "%t8",
+          "type": "float"
+        },
+        {
+          "op": "store",
+          "args": [
+            "%s9_x",
+            "%t8"
+          ],
+          "result": null,
+          "type": "float"
+        },
+        {
+          "op": "load",
+          "args": [
+            "%s9_x"
+          ],
+          "result": "%t9",
+          "type": "float"
+        },
+        {
+          "op": "call",
+          "args": [
+            "putfloat",
+            [
+              "%t9"
+            ]
+          ],
+          "result": null,
+          "type": "void"
+        },
+        {
+          "op": "call",
+          "args": [
+            "putch",
+            [
+              10
+            ]
+          ],
+          "result": null,
+          "type": "void"
+        },
+        {
+          "op": "return",
+          "args": [
+            0
+          ],
+          "result": null,
+          "type": null
+        }
+      ]
+    }
+  ],
+  "externals": [
+    {
+      "name": "getint",
+      "returns": "int",
+      "params": []
+    },
+    {
+      "name": "getch",
+      "returns": "int",
+      "params": []
+    },
+    {
+      "name": "getfloat",
+      "returns": "float",
+      "params": []
+    },
+    {
+      "name": "getarray",
+      "returns": "int",
+      "params": [
+        "int[]"
+      ]
+    },
+    {
+      "name": "getfarray",
+      "returns": "int",
+      "params": [
+        "float[]"
+      ]
+    },
+    {
+      "name": "putint",
+      "returns": "void",
+      "params": [
+        "int"
+      ]
+    },
+    {
+      "name": "putch",
+      "returns": "void",
+      "params": [
+        "int"
+      ]
+    },
+    {
+      "name": "putfloat",
+      "returns": "void",
+      "params": [
+        "float"
+      ]
+    },
+    {
+      "name": "putarray",
+      "returns": "void",
+      "params": [
+        "int",
+        "int[]"
+      ]
+    },
+    {
+      "name": "putfarray",
+      "returns": "void",
+      "params": [
+        "int",
+        "float[]"
+      ]
+    },
+    {
+      "name": "starttime",
+      "returns": "void",
+      "params": []
+    },
+    {
+      "name": "stoptime",
+      "returns": "void",
+      "params": []
+    }
+  ]
+}
