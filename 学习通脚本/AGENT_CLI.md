@@ -51,6 +51,8 @@ CDP HTTP 和 WebSocket 重定向都会拒绝；页面文本仅在隔离的执行
 
 ## 考试自动保存（CDP 内部用途）
 
+> 注意：该考试功能已整体停用（`monitor.py` 的 `EXAM_FEATURES_ENABLED=False`），下方说明仅作历史记录。
+
 `monitor.py` 的考试自动保存会复用本模块的连接能力（`open_target`），但**不经过 CLI、也不新增命令**：
 
 - 打开配置项 `exam_keepalive_enabled` 后，考试入场成功时把该场考试的 `examId/courseId/classId` 登记进保活队列；
