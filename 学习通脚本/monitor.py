@@ -3,6 +3,8 @@
 """
 学习通 · 新通知监听自动打开脚本（getNewNotices 为主 + 完整列表兜底 + 自动登录）
 ================================================================================
+注意：考试相关功能（自动入场 / 自动保存 / --exam-submit）已整体停用，
+      EXAM_FEATURES_ENABLED=False，详见下方常量与 load_config。
 目标：轮询学习通收件箱，发现新发布的课堂练习/作业后，自动在浏览器中打开跳转链接。
       若登录会话(cookie)失效/临近过期，自动用已保存的账号密码重新登录并刷新会话，
       从而无需人工干预长期常驻运行。
@@ -234,6 +236,12 @@ DEFAULTS = {
     ),
     "headless": False,
 }
+
+# 考试相关功能（自动入场 / 自动保存 / 手动 --exam-submit）已整体停用。
+# 由 load_config 强制把 exam_auto_enter / exam_keepalive_enabled 置为 False，
+# 即使 config.json 或脚本把它们改回 true 也不会重新生效；作业/签到主流程不受影响。
+# 需要恢复时，把此常量改回 True 并重启 monitor.py。
+EXAM_FEATURES_ENABLED = False
 
 HEADERS = {
     "Accept": "application/json, text/javascript, */*; q=0.01",
@@ -683,6 +691,10 @@ def load_config(require_auth=True):
                 cfg.update(json.load(f))
         except Exception as e:
             log("读取 config.json 失败，使用默认值:", e)
+    if not EXAM_FEATURES_ENABLED:
+        # 考试功能整体停用：忽略配置里的开关，避免脚本把它重新打开
+        cfg["exam_auto_enter"] = False
+        cfg["exam_keepalive_enabled"] = False
     if not require_auth:
         return cfg
     # 私密凭据从 .env 注入（不写入 config.json，避免提交泄露）
@@ -3094,6 +3106,9 @@ def handle_sig(signum, frame, persist=True):
 
 def do_exam_submit_cmd():
     """CLI：--exam-submit <考试页URL> [--exam-x N]。一次性动作，不参与单实例互斥。"""
+    if not EXAM_FEATURES_ENABLED:
+        print("考试功能已停用：不执行 --exam-submit。")
+        sys.exit(0)
     global LOGF
     argv = sys.argv
     url, x = "", None
