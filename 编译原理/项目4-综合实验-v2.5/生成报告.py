@@ -141,7 +141,6 @@ def new_document(task):
     sub = doc.add_paragraph()
     sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
     font(sub.add_run(f'任务 {task}  {TITLES[task]}'), 13, True)
-    paragraph(doc, '参考资料：课程项目4任务书与实验指南（v2.5）。AI 辅助用于方案设计、仓颉代码编写、用例整理及排版；结果取自实际构建与测试。', 8)
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     font(footer.add_run(f'项目4 · 任务{task}'), 8)
@@ -205,7 +204,7 @@ def task_41(doc, record):
     paragraph(doc, '接口：UTF-8 源码 → Token（类别、原文、行列）→ 带位置 AST → 作用域和类型检查 → 自定义带类型 IR。IR 须表示转换、数组地址、函数调用、短路控制流。')
     build = record['build']
     paragraph(doc, f'前端实现语言为仓颉，输入语言为 SysY。开发工具：{build.get("version", "未记录")}。构建命令：cjc main.cj semantic.cj -o build/frontend.exe。')
-    paragraph(doc, '模块与实验步骤：词法模块记录位置并输出 Token，语法模块生成 AST，语义模块检查类型与作用域并生成 IR，测试模块执行正反例回归。实验按规范对照、接口联调、回归测试和结果分析依次开展。')
+    paragraph(doc, '模块设计：词法模块输出带位置的 Token，语法模块生成 AST，语义模块完成类型与作用域检查并生成 IR。')
     heading(doc, '二、六组原创程序与输入／预期')
     examples = ROOT / '原创用例'
     exits = EXPECTED_EXITS
@@ -276,9 +275,10 @@ def main():
     if not student_id or not student_name:
         raise ValueError('个人任务/.env 缺少 STUDENT_ID 或 STUDENT_NAME，无法命名个人版')
     PUBLIC.mkdir(exist_ok=True)
-    PRIVATE.mkdir(parents=True, exist_ok=True)
+    (PRIVATE / 'docx').mkdir(parents=True, exist_ok=True)
+    (PRIVATE / 'pdf').mkdir(parents=True, exist_ok=True)
     for task in TITLES:
-        for personal, folder in ((False, PUBLIC), (True, PRIVATE)):
+        for personal, folder in ((False, PUBLIC), (True, PRIVATE / 'docx')):
             doc = create(task, record, cj_files)
             stem = f'{student_id}{student_name}-项目4-{task}' if personal else f'任务{task}-实验报告'
             target = folder / f'{stem}.docx'
